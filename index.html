@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1021">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>משימת הסטרימינג – משחק VPN</title>
+<style>
+:root{--bg:#0d1021;--panel:#171b33;--ghost:#ffcc00;--txt:#eef1ff;--node:min(15vmin,96px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font-family:inherit;cursor:pointer}
+/* HUD */
+#hud{display:flex;gap:8px;align-items:center;padding:6px 8px;background:var(--panel);font-size:14px;white-space:nowrap;overflow-x:auto}
+#hud .sp{flex:1}
+#hud button{background:#2b3366;border:none;color:#fff;border-radius:8px;font-size:16px;width:34px;height:30px}
+#hud button.off{opacity:.4}
+.priv{display:flex;align-items:center;gap:4px}
+.bar{width:70px;height:10px;background:#333a66;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#4f8;transition:width .3s}
+/* Stage */
+#stage{position:relative;flex:1;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1c2350 0%,#0d1021 75%)}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ln{fill:none;stroke:#3a4580;stroke-width:3;vector-effect:non-scaling-stroke}
+.ln.direct{stroke:#c43;stroke-dasharray:7 7}
+.ln.tun{stroke:var(--ghost);opacity:.55;stroke-width:4}
+.ln.out{stroke:#6c8cff;opacity:.7}
+.ln.bb{stroke:var(--ghost);opacity:.35;stroke-dasharray:2 5}
+#wifi{position:absolute;border:2px dashed #ff5a7a55;border-radius:22px;background:#ff5a7a0f;pointer-events:none}
+#wifi span{position:absolute;top:-10px;right:10px;font-size:11px;background:var(--bg);padding:0 6px;color:#ff8aa0;border-radius:6px}
+.node{position:absolute;transform:translate(-50%,-50%);width:var(--node);height:var(--node);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#222a4d;border:3px solid #3a4580;z-index:2;cursor:pointer;transition:filter .3s}
+.node .ic{font-size:calc(var(--node)*.42);line-height:1}
+.node .lb{font-size:10.5px;text-align:center;line-height:1.1;margin-top:3px;white-space:nowrap}
+.node.vpn{border-color:var(--ghost);background:#2a2a1c}
+.node.stream{border-color:#e5484d;background:#2e1720}
+.node.pc{border-color:#4ea1ff;background:#162a48}
+.node.offline{filter:grayscale(1) brightness(.45)}
+.node.offline::after{content:'⚠️ נפל';position:absolute;bottom:-18px;font-size:11px;color:#f88;white-space:nowrap}
+.node.target{box-shadow:0 0 0 4px #4f8,0 0 22px #4f8;animation:pulse .7s infinite alternate}
+@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.08)}}
+.glow{box-shadow:0 0 0 4px #ffcc00,0 0 22px #ffcc00 !important;animation:gl .6s infinite alternate}
+@keyframes gl{to{filter:brightness(1.35)}}
+/* Packets */
+.packet{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:12px;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-size:24px;z-index:6;cursor:pointer;box-shadow:0 2px 8px #000a;transition:background .25s}
+.packet.video{border-radius:50%;background:#ffe9a8}
+.packet .pe{position:absolute;bottom:-6px;left:-6px;font-size:14px}
+.packet .lock{position:absolute;top:-9px;right:-9px;font-size:16px;display:none}
+.packet.enc{background:repeating-linear-gradient(45deg,#5a5f80 0 6px,#3a3e5c 6px 12px)}
+.packet.enc .se{opacity:.25}
+.packet.enc .lock{display:block}
+.packet.sel{outline:3px solid #4f8;outline-offset:2px}
+.packet .prog{position:absolute;bottom:-9px;right:0;height:5px;width:0;background:#4f8;border-radius:3px}
+/* Viewer + orders */
+#viewer{position:absolute;left:1%;bottom:1%;z-index:4;text-align:center;width:84px}
+#viewer .face{font-size:42px;line-height:1;position:relative;z-index:2}
+#viewer .couch{font-size:40px;line-height:1;margin-top:-20px}
+#viewer .nm{font-size:11px;opacity:.8}
+.speech{position:absolute;bottom:100%;left:4px;background:#fff;color:#000;border-radius:12px 12px 12px 2px;padding:5px 9px;font-size:13px;font-weight:600;width:max-content;max-width:60vw;margin-bottom:4px;z-index:9}
+#orders{position:absolute;left:1%;bottom:118px;z-index:4;display:flex;flex-direction:column;gap:4px;width:min(44%,230px)}
+.order{display:flex;align-items:center;gap:6px;background:#000b;border:1px solid #fff2;border-radius:10px;padding:4px 7px;font-size:12px}
+.order .oe{font-size:22px}
+.order .ot{flex:1;min-width:0}
+.order b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order small{opacity:.85}
+.pbar{height:6px;background:#333;border-radius:4px;overflow:hidden;margin-top:2px}
+.pbar i{display:block;height:100%;background:#4f8}
+.order.bye{animation:bye .5s forwards}
+@keyframes bye{to{opacity:0;transform:translateX(-30px)}}
+/* Sniffers, ads, floats */
+.sniffer{position:absolute;transform:translate(-50%,-50%);font-size:32px;z-index:3;text-align:center;line-height:1;animation:bob .8s infinite alternate;pointer-events:none}
+.sniffer small{display:block;font-size:10px;background:#000c;border-radius:6px;padding:1px 4px;margin-top:2px}
+.sniffer.hit{animation:hit .3s 3}
+@keyframes bob{to{margin-top:-6px}}
+@keyframes hit{50%{transform:translate(-50%,-50%) scale(1.5)}}
+.ad{position:absolute;z-index:15;background:linear-gradient(#fff36b,#ff9a1f);color:#000;padding:12px 14px 12px 40px;border-radius:12px;font-weight:800;font-size:15px;border:3px solid #f0f;box-shadow:0 6px 20px #000c;max-width:62%;animation:adIn .25s}
+.ad button{position:absolute;top:4px;left:4px;width:32px;height:32px;border-radius:50%;border:none;background:#000;color:#fff;font-size:16px}
+@keyframes adIn{from{transform:scale(.3)}}
+.float{position:absolute;transform:translate(-50%,-50%);font-size:12.5px;font-weight:700;background:#000d;border:1px solid #fff3;padding:4px 8px;border-radius:8px;pointer-events:none;z-index:20;animation:floatUp 2.2s forwards;max-width:70vw;text-align:center}
+.float.bad{border-color:#f55;color:#ffb3b3}.float.good{border-color:#4f8;color:#b9ffd6}.float.gold{color:var(--ghost)}
+@keyframes floatUp{0%{opacity:0;margin-top:8px}10%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0;margin-top:-34px}}
+#hint{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:12;background:var(--ghost);color:#000;font-weight:700;font-size:13.5px;padding:6px 12px;border-radius:12px;text-align:center;width:max-content;max-width:94%;box-shadow:0 4px 12px #0008;pointer-events:none}
+.hidden{display:none !important}
+/* Toolbar */
+#toolbar{background:var(--panel);padding:6px 8px 8px}
+#tinfo{font-size:12.5px;min-height:18px;text-align:center;margin-bottom:5px;opacity:.9}
+#tbtns{display:flex;gap:8px}
+#tbtns button{flex:1;height:60px;font-size:26px;border-radius:14px;border:none;background:#2b3366;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+#tbtns button span{font-size:12px;margin-top:2px}
+#tbtns button:disabled{opacity:.3}
+#tbtns button:not(:disabled):active{transform:scale(.95)}
+#tbtns button.cancel{background:#5a2b3a}
+#tauto{display:none;height:60px;align-items:center;justify-content:center;font-weight:800;color:var(--ghost);font-size:15px;text-align:center}
+.auto #tbtns,.auto #tinfo{display:none}.auto #tauto{display:flex}
+/* Modal */
+#modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.card{background:#1c2142;border:2px solid var(--ghost);border-radius:18px;padding:18px 18px 14px;max-width:470px;width:100%;max-height:92vh;max-height:92dvh;overflow:auto;line-height:1.55;font-size:15px}
+.card h1{margin:0 0 6px;font-size:26px;color:var(--ghost)}
+.card h2{margin:0;font-size:30px;text-align:center}
+.card h3{margin:4px 0 8px;font-size:19px}
+.card h4{margin:12px 0 6px}
+.card p{margin:6px 0}
+.card ul{padding-inline-start:20px;margin:6px 0}
+.card .big{font-size:46px;text-align:center;line-height:1.2}
+.btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.btns button,.shop button{border:none;border-radius:12px;padding:12px;font-size:16px;font-weight:700;background:var(--ghost);color:#000}
+.btns button.sec{background:#2b3366;color:#fff}
+.shop{display:flex;flex-direction:column;gap:6px}
+.shop .it{display:flex;align-items:center;gap:8px;background:#0006;border-radius:10px;padding:6px 8px}
+.shop .it div{flex:1;font-size:13px}
+.shop .it b{font-size:14px}
+.shop button{padding:8px 10px;font-size:14px;min-width:74px}
+.shop button:disabled{opacity:.35}
+.tip{background:#0005;border-right:4px solid var(--ghost);padding:6px 10px;border-radius:8px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <b id="h-level"></b>
+    <span>🪙 <b id="h-coins">0</b></span>
+    <span class="priv">🛡️<div class="bar"><i id="h-priv"></i></div></span>
+    <span id="h-lives"></span>
+    <span id="h-prog"></span>
+    <span class="sp"></span>
+    <button id="b-hint" title="רמזים">💡</button>
+    <button id="b-sound" title="צליל">🔊</button>
+    <button id="b-pause" title="השהה">⏸</button>
+  </header>
+  <main id="stage">
+    <svg id="lines" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+    <div id="wifi"><span>📶 Wi‑Fi ציבורי</span></div>
+    <div id="hint" class="hidden"></div>
+    <div id="orders"></div>
+    <div id="viewer"><div class="speech hidden"></div><div class="face">😌</div><div class="couch">🛋️</div><div class="nm"></div></div>
+  </main>
+  <footer id="toolbar">
+    <div id="tinfo"></div>
+    <div id="tbtns">
+      <button id="b-enc" data-act="encrypt">🔒<span>מצפין</span></button>
+      <button id="b-dec" data-act="decrypt">🔓<span>מפענח</span></button>
+      <button id="b-send" data-act="send">📤<span>שולח</span></button>
+    </div>
+    <div id="tauto"></div>
+  </footer>
+</div>
+<div id="modal" class="hidden"><div class="card"></div></div>
+
+<script>
+/* ================= CONFIG ================= */
+const BRAND = { vpn:'CyberGhost VPN', vpnShort:'CyberGhost', stream:'סטרימפליקס', hero:'דני' };
+const C = { IL:{f:'🇮🇱',n:'ישראל'}, US:{f:'🇺🇸',n:'ארה״ב'}, UK:{f:'🇬🇧',n:'בריטניה'}, JP:{f:'🇯🇵',n:'יפן'} };
+const SHOWS = {
+  dragons:{n:'דרקונים בחלל',e:'🐉',a:['US']},
+  london:{n:'הבלש מלונדון',e:'🎩',a:['UK']},
+  kibbutz:{n:'הקיבוץ',e:'🌾',a:['IL','US','UK','JP']},
+  comedy:{n:'צחוק בניו יורק',e:'😂',a:['US','UK']},
+  samurai:{n:'סמוראי רובוט',e:'🤖',a:['JP']},
+  ninja:{n:'נינג׳ה קטן',e:'🥷',a:['JP','US']},
+};
+const ALL = Object.keys(SHOWS);
+const VPNS = ['US','UK','JP'];
+const LEVELS = [
+  {title:'שלב 1', name:'הסדרה האמריקאית', orders:1, conc:1, patience:120, pool:['dragons'], hints:true, tutorial:true,
+   intro:`<div class="big">🐉🇺🇸</div><p><b>${BRAND.hero}</b> רוצה לראות <b>"דרקונים בחלל"</b> – סדרה שזמינה רק בארה״ב.</p><p>הוא יושב בישראל 🇮🇱. בוא ננסה פשוט לשלוח את הבקשה ישר ל${BRAND.stream} ונראה מה קורה...</p><p class="tip">🎮 בוחרים חבילה ← לוחצים על כלי (🔒 מצפין / 🔓 מפענח / 📤 שולח) ← ובשליחה בוחרים יעד.</p>`,
+   tip:'שירותי סטרימינג מציגים קטלוג שונה בכל מדינה, לפי זכויות השידור – והם יודעים איפה אתה לפי כתובת ה‑IP.'},
+  {title:'שלב 2', name:'האקר בבית הקפה', orders:3, conc:1, patience:70, pool:['dragons','london','kibbutz'], hints:true, hackers:true, sniff:[5,9],
+   intro:`<div class="big">☕🦹</div><p>${BRAND.hero} עבר לשבת בבית קפה עם <b>Wi‑Fi ציבורי</b>. מסתובב שם האקר שקורא כל מה שלא מוצפן!</p><p>שים לב לדגלים – כל סדרה זמינה במדינות אחרות. בחר שרת VPN מתאים.</p>`,
+   tip:'רשתות Wi‑Fi ציבוריות (בתי קפה, שדות תעופה, מלונות) הן המקום האהוב על האקרים לצותת לתעבורה לא מוצפנת.'},
+  {title:'שלב 3', name:'ערב בינג׳', orders:5, conc:2, patience:60, pool:['dragons','london','kibbutz','comedy'], hackers:true, ads:true, sniff:[4,8],
+   intro:`<div class="big">🍿🕵️</div><p>${BRAND.hero} מבקש <b>שתי סדרות במקביל</b>! ובנוסף מפרסמים עוקבים אחרי מה שהוא צופה – ומציפים אותו בפרסומות.</p><p>💡 הרמזים כבויים מעכשיו – אפשר להדליק אותם בכפתור 💡 למעלה.</p>`,
+   tip:'מפרסמים ומתווכי מידע בונים עליך פרופיל לפי האתרים שאתה מבקר בהם. הצפנה מונעת מהם לראות את התוכן.'},
+  {title:'שלב 4', name:'טוקיו מתקשרת', orders:6, conc:2, patience:55, pool:ALL, hackers:true, ads:true, outages:true, sniff:[4,7],
+   intro:`<div class="big">🗾⚠️</div><p>הגיעו סדרות מ<b>יפן</b> 🇯🇵! ולפעמים שרת נופל.</p><p>כששרת נופל, <b>Kill Switch</b> חוסם את התעבורה דרכו כדי שלא תיחשף – תצטרך לבחור שרת אחר שבו הסדרה זמינה.</p>`,
+   tip:'Kill Switch מנתק את האינטרנט אם חיבור ה‑VPN נופל – כדי ששום מידע לא ייצא בלי הצפנה.'},
+  {title:'שלב 5', name:'מרתון סופ״ש', orders:8, conc:3, patience:55, pool:ALL, hackers:true, ads:true, outages:true, sniff:[3,6],
+   intro:`<div class="big">🛋️🔥</div><p><b>שלוש בקשות במקביל</b>, האקרים, מפרסמים ושרתים נופלים. זה המבחן הגדול!</p>`,
+   tip:'ה‑VPN מסתיר את כתובת ה‑IP האמיתית שלך – האתר רואה רק את כתובת השרת שדרכו התחברת.'},
+];
+const AUTO = {title:'👻', name:`מצב ${BRAND.vpnShort}`, orders:Infinity, conc:3, patience:80, pool:ALL, hackers:true, ads:true, sniff:[3,5], auto:true,
+  intro:`<div class="big">👻✨</div><p>ככה זה נראה עם <b>${BRAND.vpn}</b>: לחיצה אחת – וכל העבודה קורית לבד.</p><ul><li>🔒 הכל מוצפן – ההאקרים רואים ג׳יבריש</li><li>🌍 כתובת IP של מדינה אחרת – בלי חסימות</li><li>🔓 פענוח אוטומטי – ${BRAND.hero} פשוט צופה</li></ul>`};
+const SHOP = [
+  {k:'turbo',  n:'⚡ מצפין טורבו',        d:'הצפנה ופענוח מהירים פי 2', c:25},
+  {k:'speed',  n:'🚀 שרתים מהירים',       d:'החבילות טסות מהר יותר',    c:25},
+  {k:'popcorn',n:`🍿 פופקורן ל${BRAND.hero}`, d:'+40% סבלנות',            c:20},
+  {k:'autopc', n:'🤖 אפליקציית VPN במחשב', d:'מצפינה ומפענחת לבד במחשב', c:50},
+];
+const EXPL = {
+  geo:`<div class="big">🚫🌍</div><h3>חסימה גאוגרפית!</h3><p>${BRAND.stream} בדק את <b>כתובת ה‑IP</b> של הבקשה וראה שהיא מישראל 🇮🇱 – והסדרה לא זמינה כאן.</p><p><b>הפתרון:</b> לשלוח את הבקשה דרך <b>שרת VPN</b> במדינה שבה הסדרה זמינה. ${BRAND.stream} יראה את ה‑IP של השרת – לא את שלך!</p>`,
+  isp:`<div class="big">👁️📡</div><h3>ספק האינטרנט רואה הכל</h3><p>כשהמידע <b>לא מוצפן</b>, ספק האינטרנט רואה לאן אתה גולש ומה אתה צופה – ולפעמים גם <b>מאט</b> תעבורת סטרימינג 🐢.</p><p>עם VPN הוא רואה רק "תעבורה מוצפנת לשרת VPN".</p>`,
+  hacker:`<div class="big">🦹📶</div><h3>האקר ב‑Wi‑Fi הציבורי!</h3><p>הוא קורא כל חבילה <b>לא מוצפנת</b> שעוברת ליד – סיסמאות, היסטוריית צפייה ופרטים אישיים.</p><p>🔒 <b>הצפן</b> כל חבילה לפני שהיא יוצאת מהמחשב – ככה הוא יראה רק ג׳יבריש.</p>`,
+  adv:`<div class="big">🕵️📢</div><h3>מפרסם עוקב!</h3><p>מפרסמים אוספים מידע על מה שאתה צופה ובונים עליך פרופיל. מידע לא מוצפן = <b>הצפה של פרסומות</b>.</p><p>פרסומת קפצה? סגור אותה ב‑✖.</p>`,
+  encSniff:`<div class="big">🔒😤</div><h3>ההצפנה עבדה!</h3><p>ההאקר תפס את החבילה – אבל ראה רק <b>‎#x9$%&@!…</b> ג׳יבריש. בלי המפתח אי אפשר לקרוא אותה.</p>`,
+  encAtStream:`<div class="big">📺❓</div><h3>${BRAND.stream} לא מבין</h3><p>הבקשה הגיעה <b>מוצפנת</b>, ורק לשרת ה‑VPN יש את המפתח.</p><p>הסדר הנכון: 🔒 הצפנה במחשב ← שרת VPN ← 🔓 פענוח בשרת ← ${BRAND.stream}.</p>`,
+  videoAtVpn:`<div class="big">🎬👻</div><h3>הסרט בדרך חזרה!</h3><p>${BRAND.stream} שלח את הסרט לשרת ה‑VPN (הוא חושב ש${BRAND.hero} נמצא שם 😉).</p><p>עכשיו: 🔒 הצפן בשרת ← 📤 שלח למחשב ← 🔓 פענח במחשב.</p>`,
+  outage:`<div class="big">⚠️🛑</div><h3>שרת נפל – Kill Switch הופעל</h3><p>החיבור לשרת נפל, ו‑<b>Kill Switch</b> חוסם כל תעבורה דרכו כדי שאף מידע לא ידלוף בלי הצפנה.</p><p>שלח דרך שרת אחר שבו הסדרה זמינה, או חכה שהשרת יחזור.</p>`,
+  wrongVpn:`<div class="big">🗺️</div><h3>שרת במדינה הלא נכונה</h3><p>הסדרה לא זמינה במדינה של השרת הזה. אפשר להעביר את הבקשה ישירות לשרת VPN אחר ברשת המאובטחת של ${BRAND.vpnShort}.</p>`,
+};
+const ADS = ['🎉 זכית באייפון!!! לחץ כאן','💊 רזה 10 ק״ג בשבוע!','🎰 קזינו! בונוס 1000%','🚗 הלוואה מיידית בלי בדיקות','😱 רופאים שונאים את הטריק הזה','🐉 אוהב דרקונים? קנה חרב!','🛒 מבצע! רק היום!'];
+const POS_L = {pc:{x:37,y:50}, US:{x:61,y:17}, UK:{x:61,y:44}, JP:{x:61,y:71}, stream:{x:89,y:44}, viewer:{x:8,y:88}, wifi:{x:50,y:48,w:12,h:76}, directC:{x:60,y:128}};
+const POS_P = {stream:{x:50,y:10}, US:{x:16,y:37}, UK:{x:46,y:37}, JP:{x:81,y:37}, pc:{x:73,y:74}, viewer:{x:12,y:90}, wifi:{x:50,y:57,w:76,h:12}, directC:null};
+
+/* ================= HELPERS ================= */
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), svg = $('#lines'), card = $('#modal .card');
+const BTN = {encrypt:$('#b-enc'), decrypt:$('#b-dec'), send:$('#b-send')};
+const rand = (a,b) => a + Math.random()*(b-a);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const flags = arr => arr.map(c=>C[c].f).join(' ');
+let POS = POS_P, uid = 0, nodeSz = 70, soundOn = true, AC;
+const nodeEls = {};
+let G = { coins:0, up:{}, seen:{}, hintsOn:true, running:false, packets:[], orders:[], sniffers:[] };
+
+function beep(f=600,d=.08,type='sine',v=.05){
+  if(!soundOn) return;
+  try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime;
+    o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d+.02);
+  }catch(e){}
+}
+const sfx = {
+  good(){beep(660,.1);setTimeout(()=>beep(990,.15),90)},
+  bad(){beep(200,.25,'sawtooth',.04)},
+  lock(){beep(520,.06,'square',.03)},
+  send(){beep(760,.07,'triangle')},
+  coin(){beep(1200,.06);setTimeout(()=>beep(1600,.1),60)},
+};
+
+/* ================= LAYOUT ================= */
+function buildNodes(){
+  const defs=[{id:'pc',cls:'pc',ic:'💻',lb:`המחשב ${C.IL.f}`},
+    ...VPNS.map(c=>({id:c,cls:'vpn',ic:'👻',lb:`VPN ${C[c].f} ${C[c].n}`})),
+    {id:'stream',cls:'stream',ic:'📺',lb:BRAND.stream}];
+  for(const d of defs){
+    const el=document.createElement('div'); el.className='node '+d.cls; el.dataset.node=d.id;
+    el.innerHTML=`<div class="ic">${d.ic}</div><div class="lb">${d.lb}</div>`;
+    stage.appendChild(el); nodeEls[d.id]=el;
+  }
+  $('#viewer .nm').textContent = BRAND.hero;
+}
+const LINKS=[['pc','stream','direct'],...VPNS.map(v=>['pc',v,'tun']),...VPNS.map(v=>[v,'stream','out']),['US','UK','bb'],['UK','JP','bb']];
+function ctrl(a,b){
+  if(((a==='pc'&&b==='stream')||(a==='stream'&&b==='pc')) && POS.directC) return POS.directC;
+  return {x:(POS[a].x+POS[b].x)/2, y:(POS[a].y+POS[b].y)/2};
+}
+function bez(a,b,t){
+  const A=POS[a],B=POS[b],Q=ctrl(a,b),u=1-t;
+  return {x:u*u*A.x+2*u*t*Q.x+t*t*B.x, y:u*u*A.y+2*u*t*Q.y+t*t*B.y};
+}
+function layout(){
+  const portrait = stage.clientHeight > stage.clientWidth*1.05;
+  POS = portrait ? POS_P : POS_L;
+  for(const id in nodeEls){ nodeEls[id].style.left=POS[id].x+'%'; nodeEls[id].style.top=POS[id].y+'%'; }
+  const w=POS.wifi, z=$('#wifi');
+  Object.assign(z.style,{left:(w.x-w.w/2)+'%',top:(w.y-w.h/2)+'%',width:w.w+'%',height:w.h+'%'});
+  svg.innerHTML = LINKS.map(([a,b,t])=>{const A=POS[a],B=POS[b],Q=ctrl(a,b);return `<path class="ln ${t}" d="M${A.x} ${A.y} Q${Q.x} ${Q.y} ${B.x} ${B.y}"/>`}).join('');
+  nodeSz = nodeEls.pc.offsetWidth || 70;
+  const ob=$('#orders').style; G.portrait=portrait;
+  if(portrait){ ob.bottom='112px'; ob.top='auto'; ob.width='min(44%,230px)'; }
+  else { ob.bottom='auto'; ob.top='6px'; ob.width='min(27%,220px)'; }
+  G.sniffers.forEach(s=>{ s.el.style.left=s.x+'%'; s.el.style.top=s.y+'%'; });
+}
+
+/* ================= UI BITS ================= */
+function float(pos,txt,cls=''){
+  const el=document.createElement('div'); el.className='float '+cls; el.textContent=txt;
+  el.style.left=Math.min(80,Math.max(20,pos.x))+'%'; el.style.top=Math.min(90,Math.max(9,pos.y))+'%';
+  stage.appendChild(el); setTimeout(()=>el.remove(),2300);
+}
+let sayT;
+function say(t){ const s=$('#viewer .speech'); s.textContent=t; s.classList.remove('hidden'); clearTimeout(sayT); sayT=setTimeout(()=>s.classList.add('hidden'),2600); }
+
+let modalQ=[], modalOpen=false;
+function showModal(html,btns){ modalQ.push({html,btns}); if(!modalOpen) nextModal(); }
+function nextModal(){
+  const m=modalQ.shift();
+  if(!m){ modalOpen=false; $('#modal').classList.add('hidden'); return; }
+  modalOpen=true; $('#modal').classList.remove('hidden');
+  card.innerHTML = m.html + '<div class="btns"></div>';
+  const box=card.querySelector('.btns');
+  for(const b of (m.btns||[{t:'הבנתי 👍'}])){
+    const el=document.createElement('button'); el.textContent=b.t; if(b.sec) el.className='sec';
+    el.onclick=()=>{ $('#modal').classList.add('hidden'); modalOpen=false; b.fn&&b.fn(); if(!modalOpen&&modalQ.length) nextModal(); };
+    box.appendChild(el);
+  }
+  card.scrollTop=0;
+}
+function explain(k){ if(G.auto||G.seen[k]) return; G.seen[k]=true; showModal(EXPL[k]); }
+
+/* ================= LEVEL FLOW ================= */
+function clearStage(){
+  document.querySelectorAll('.packet,.sniffer,.ad,.float').forEach(e=>e.remove());
+  $('#orders').innerHTML='';
+  for(const id in nodeEls) nodeEls[id].classList.remove('offline','target','glow');
+  hintKey='~';
+}
+function startLevel(i, L=LEVELS[i]){
+  clearStage();
+  Object.assign(G,{ level:i, L, privacy:100, strikes:0, orders:[], packets:[], sniffers:[], spawned:0,
+    spawnT:1.2, sniffT:L.sniff?rand(3,5):Infinity, outageT:L.outages?rand(10,14):Infinity, outages:{},
+    selected:null, sendMode:false, running:false, auto:!!L.auto, tutorialDirect:!!L.tutorial,
+    hintsOn: L.auto?false:(L.hints!==undefined?L.hints:(i>=2?false:G.hintsOn)), autoT:0, ispEnc:0, throttleShown:0 });
+  if(i>=2 && !L.auto) G.hintsOn = G.hintsPref ?? false;
+  document.body.classList.toggle('auto',G.auto);
+  $('#tauto').textContent = `👻 ${BRAND.vpn} מחובר – מצפין, מחליף IP ומפענח אוטומטית`;
+  $('#viewer .face').textContent='😌';
+  updHud();
+  showModal(`<h3>${L.title}${L.auto?'':': '}${L.name}</h3>${L.intro}`, [{t: L.auto?'👻 הפעל':'יאללה! ▶', fn:()=>{G.running=true;}}]);
+}
+function levelComplete(){
+  const last = G.level===LEVELS.length-1;
+  const stars = (G.strikes===0 && G.privacy>=70) ? 3 : (G.strikes<=1 ? 2 : 1);
+  sfx.good();
+  showModal(`<h2>${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</h2><h3 style="text-align:center">סיימת את ${G.L.title}: ${G.L.name}!</h3>
+    <p style="text-align:center">🛡️ פרטיות ${Math.round(G.privacy)}% · ${'❤️'.repeat(3-G.strikes)} · 🪙 ${G.coins}</p>
+    <p class="tip">💡 <b>ידעת?</b> ${G.L.tip}</p>
+    ${last?'':`<h4>🛒 חנות שדרוגים</h4><div class="shop">${shopHtml()}</div>`}`,
+    [{t: last?'🏁 לסיום':'לשלב הבא ▶', fn:()=> last ? finale() : startLevel(G.level+1)}]);
+}
+function shopHtml(){
+  return SHOP.map(s=>`<div class="it"><div><b>${s.n}</b><br>${s.d}</div><button data-buy="${s.k}" ${G.up[s.k]||G.coins<s.c?'disabled':''}>${G.up[s.k]?'✔ נקנה':'🪙 '+s.c}</button></div>`).join('');
+}
+card.addEventListener('click',e=>{
+  const b=e.target.closest('[data-buy]'); if(!b) return;
+  const s=SHOP.find(x=>x.k===b.dataset.buy);
+  if(G.up[s.k]||G.coins<s.c) return;
+  G.coins-=s.c; G.up[s.k]=true; sfx.coin(); updHud();
+  card.querySelector('.shop').innerHTML=shopHtml();
+});
+function levelFail(reason){
+  G.running=false; sfx.bad();
+  showModal(`<div class="big">${reason==='privacy'?'🦹💸':'😡📺'}</div><h3>${reason==='privacy'?'הפרטיות של '+BRAND.hero+' נפרצה!':BRAND.hero+' ביטל את המנוי!'}</h3>
+    <p>${reason==='privacy'?'יותר מדי מידע עבר בלי הצפנה – האקרים ומפרסמים יודעים עליו הכל. זכור: 🔒 להצפין לפני שיוצאים מהמחשב!':'יותר מדי סדרות לא הגיעו בזמן. נסה לטפל בבקשות מהר יותר – ושים לב לפסי הסבלנות.'}</p>`,
+    [{t:'🔁 נסה שוב',fn:()=>startLevel(G.level)},{t:'🏠 תפריט',sec:true,fn:menu}]);
+}
+function finale(){
+  showModal(`<div class="big">🏆👻</div><h3 style="text-align:center">${BRAND.hero} ראה את כל הסדרות!</h3>
+    <p><b>מה למדנו על VPN:</b></p>
+    <ul>
+      <li>🌍 <b>כתובת IP</b> חושפת באיזו מדינה אתה – שרת VPN מחליף אותה ועוקף חסימות גאוגרפיות.</li>
+      <li>🔒 <b>הצפנה</b> הופכת מידע לג׳יבריש – האקרים ב‑Wi‑Fi ציבורי לא יכולים לקרוא אותו.</li>
+      <li>👁️ ספק האינטרנט ומפרסמים <b>לא רואים</b> מה אתה צופה.</li>
+      <li>🛑 <b>Kill Switch</b> מגן עליך כשהחיבור נופל.</li>
+    </ul>
+    <p class="tip">בעולם האמיתי, <b>${BRAND.vpn}</b> עושה את כל זה <b>אוטומטית – בלחיצה אחת</b>. 👻</p>
+    <p style="text-align:center">🪙 סה״כ מטבעות: <b>${G.coins}</b></p>`,
+    [{t:`👻 הפעל את ${BRAND.vpnShort}`,fn:()=>startLevel(-1,AUTO)},{t:'🔁 שחק מההתחלה',sec:true,fn:()=>{G.coins=0;G.up={};startLevel(0);}}]);
+}
+function menu(){
+  G.running=false; clearStage(); G.packets=[]; G.orders=[]; G.sniffers=[]; document.body.classList.remove('auto');
+  showModal(`<h1>📺 משימת הסטרימינג</h1>
+    <p><b>${BRAND.hero}</b> רק רוצה לראות סדרות בשקט 🛋️ – אבל חסימות גאוגרפיות, האקרים ומפרסמים עומדים בדרך.</p>
+    <p>תפקידך: להעביר את הבקשות שלו דרך <b>שרתי VPN</b> 👻, להצפין 🔒, לפענח 🔓 ולשלוח 📤 – לפני שנגמרת לו הסבלנות!</p>
+    <p class="tip">📱 עובד מעולה בטלפון. 5 שלבים + מצב הדגמה.</p>`,
+    [{t:'▶ התחל לשחק',fn:()=>{G.coins=0;G.up={};startLevel(0);}},{t:`👻 הדגמה: מצב ${BRAND.vpnShort} אוטומטי`,sec:true,fn:()=>startLevel(-1,AUTO)}]);
+}
+
+/* ================= GAME OBJECTS ================= */
+function spawnOrder(){
+  const show=SHOWS[pick(G.L.pool)];
+  const max=G.L.patience*(G.up.popcorn?1.4:1);
+  const o={id:++uid,show,max,left:max,done:false,warned:false};
+  const el=document.createElement('div'); el.className='order';
+  el.innerHTML=`<span class="oe">${show.e}</span><div class="ot"><b>${show.n}</b><small>זמין ב: ${flags(show.a)}</small><div class="pbar"><i></i></div></div>`;
+  $('#orders').appendChild(el); o.el=el; o.bar=el.querySelector('.pbar i');
+  G.orders.push(o); G.spawned++;
+  const p=mkPacket('request',o,'pc');
+  if(!G.auto) say(`בא לי לראות "${show.n}"! ${show.e}`);
+  beep(880,.1);
+  if(G.up.autopc && !G.auto && !G.tutorialDirect) startBusy(p,'encrypt');
+}
+function mkPacket(kind,order,at){
+  const p={id:++uid,kind,order,at,enc:false,busy:null,mv:null};
+  const el=document.createElement('div'); el.className='packet '+kind; el.dataset.pid=p.id;
+  el.innerHTML=`<span class="se">${order.show.e}</span><span class="pe">${kind==='request'?'📨':'🎬'}</span><span class="lock">🔒</span><i class="prog"></i>`;
+  stage.appendChild(el); p.el=el; G.packets.push(p); return p;
+}
+function removePacket(p){ p.el.remove(); G.packets=G.packets.filter(q=>q!==p); if(G.selected===p){G.selected=null;cancelSend();} }
+function removeOrder(o){ o.done=true; o.el.classList.add('bye'); setTimeout(()=>o.el.remove(),500); G.packets.filter(p=>p.order===o).forEach(removePacket); }
+
+function startBusy(p,act){
+  if(p.busy||p.mv) return;
+  if(act==='encrypt'&&p.enc || act==='decrypt'&&!p.enc) return;
+  p.busy={act,t:0,dur:(G.up.turbo?0.5:1.0)*(G.auto?0.55:1)}; sfx.lock();
+}
+function finishBusy(p){
+  p.enc = p.busy.act==='encrypt'; p.busy=null; p.el.querySelector('.prog').style.width='0';
+  float(posOf(p), p.enc?'🔒 ‎#x9$%&@!':'🔓 קריא', 'good');
+  if(p.kind==='video' && p.at==='pc' && !p.enc) deliver(p);
+}
+function posOf(p){ if(p.mv) return bez(p.mv.from,p.mv.to,Math.min(1,p.mv.t)); return {x:POS[p.at].x, y:POS[p.at].y-8}; }
+
+function targets(p){
+  if(!p||p.mv||p.busy||!p.at) return [];
+  const on=VPNS.filter(v=>!G.outages[v]);
+  if(p.at==='pc') return p.kind==='request' ? [...on,'stream'] : [];
+  if(G.outages[p.at]) return [];
+  return p.kind==='request' ? ['stream',...on.filter(v=>v!==p.at)] : ['pc'];
+}
+function travelDur(a,b){
+  let d=1.5*(G.up.speed?0.65:1)*(G.auto?0.75:1);
+  if((a==='pc'&&b==='stream')||(a==='stream'&&b==='pc')) d*=2.3;
+  if(VPNS.includes(a)&&VPNS.includes(b)) d*=0.6;
+  return d;
+}
+function doSend(p,to){
+  cancelSend();
+  if(!targets(p).includes(to)) return;
+  const from=p.at; p.at=null; p.mv={from,to,t:0,dur:travelDur(from,to),chk:false};
+  if(G.selected===p) G.selected=null;
+  sfx.send();
+  if(from==='pc'&&to==='stream' && G.throttleShown++<2) float(bez(from,to,.3),'🐢 ספק האינטרנט מאט סטרימינג','bad');
+}
+function exposure(p){
+  const at=bez(p.mv.from,p.mv.to,.5), show=p.order.show;
+  if(!p.enc){
+    G.privacy-=2; float(at,`👁️ ספק האינטרנט רואה: "${show.n}"`,'bad'); explain('isp');
+    for(const s of G.sniffers){
+      s.el.classList.add('hit');
+      if(s.type==='hacker'){ G.privacy-=15; sfx.bad(); float({x:s.x,y:s.y-6},'🦹 חחח! גנבתי את הסיסמה שלך!','bad'); }
+      else { G.privacy-=5; float({x:s.x,y:s.y-6},`🕵️ אוהב "${show.n}"? הנה פרסומות!`,'bad'); spawnAds(2); }
+    }
+  } else {
+    if(G.ispEnc++<2 && p.mv.to!=='stream' && p.mv.from!=='stream') float(at,'👁️ ספק האינטרנט רואה רק: 🔒 תעבורה ל‑VPN');
+    for(const s of G.sniffers){ s.el.classList.add('hit'); float({x:s.x,y:s.y-6}, s.type==='hacker'?'🦹 ‎#x9$%&… לא מבין כלום 😤':'🕵️ ??? הכל מוצפן 😤','good'); explain('encSniff'); }
+  }
+  setTimeout(()=>G.sniffers.forEach(s=>s.el.classList.remove('hit')),900);
+}
+function arrive(p){
+  const {from,to}=p.mv; p.mv=null;
+  if(to==='stream') return arriveStream(p,from);
+  p.at=to;
+  if(to==='pc' && p.kind==='video'){
+    if(!p.enc) return deliver(p);
+    if(G.up.autopc && !G.auto) startBusy(p,'decrypt');
+  }
+  if(VPNS.includes(to)){
+    if(p.kind==='video') explain('videoAtVpn');
+    else if(!p.order.show.a.includes(to)) { float(POS[to],`🗺️ "${p.order.show.n}" לא זמינה ב${C[to].f}`,'bad'); explain('wrongVpn'); }
+  }
+}
+function arriveStream(p,from){
+  const sp=POS.stream;
+  if(p.enc){
+    float(sp,'📺 ??? הבקשה מוצפנת – לא מצליח לקרוא','bad'); sfx.bad(); explain('encAtStream');
+    p.mv={from:'stream',to:from,t:0,dur:travelDur('stream',from),chk:false}; return;
+  }
+  const country = from==='pc' ? 'IL' : from;
+  G.tutorialDirect=false;
+  if(p.order.show.a.includes(country)){
+    float(sp,`✅ IP מ${C[country].f} ${C[country].n} – שולח את הסרט!`,'good'); sfx.good();
+    const o=p.order; removePacket(p);
+    const v=mkPacket('video',o,null); v.mv={from:'stream',to:from,t:0,dur:travelDur('stream',from),chk:false};
+  } else {
+    float(sp,`🚫 "${p.order.show.n}" לא זמינה ב${C[country].f} ${C[country].n}`,'bad'); sfx.bad(); explain('geo');
+    if(!G.auto) say('מה?! לא זמין באזורך?! 😤');
+    p.mv={from:'stream',to:from,t:0,dur:travelDur('stream',from),chk:false};
+  }
+}
+function deliver(p){
+  const o=p.order, r=o.left/o.max, gain=10+Math.round(10*r);
+  if(!G.auto){ G.coins+=gain; float(POS.viewer,`+${gain} 🪙`,'gold'); sfx.coin(); }
+  $('#viewer .face').textContent='🤩';
+  say(pick(['וואו! סוף סוף! 🍿','איזה כיף! תודה! 🤩','זה מה שחיכיתי לו! 😍','בינג׳ טיים! 📺']));
+  removeOrder(o);
+}
+function expire(o){
+  G.strikes++; sfx.bad(); say('😡 נמאס לי לחכות!');
+  float(POS.viewer,'💔 '+BRAND.hero+' התייאש','bad'); removeOrder(o);
+}
+function spawnSniffer(){
+  if(G.sniffers.length>=2) return;
+  const types=[]; if(G.L.hackers) types.push('hacker'); if(G.L.ads) types.push('adv');
+  if(!types.length) return;
+  const type=pick(types), w=POS.wifi;
+  const s={type,x:rand(w.x-w.w/2+5,w.x+w.w/2-5),y:rand(w.y-w.h/2+4,w.y+w.h/2-4),left:rand(7,11)};
+  const el=document.createElement('div'); el.className='sniffer';
+  el.innerHTML = type==='hacker' ? '🦹<small>האקר</small>' : '🕵️<small>מפרסם</small>';
+  el.style.left=s.x+'%'; el.style.top=s.y+'%'; stage.appendChild(el); s.el=el; G.sniffers.push(s);
+  explain(type==='hacker'?'hacker':'adv');
+}
+function spawnAds(n){
+  for(let i=0;i<n;i++){
+    if(document.querySelectorAll('.ad').length>=5) return;
+    const el=document.createElement('div'); el.className='ad';
+    el.innerHTML=`<button>✖</button>${pick(ADS)}`;
+    el.style.left=rand(4,45)+'%'; el.style.top=rand(12,62)+'%'; stage.appendChild(el);
+  }
+}
+
+/* ================= ADVISOR (hints + autopilot) ================= */
+function bestVpn(show,exclude){ return VPNS.find(v=>show.a.includes(v)&&!G.outages[v]&&v!==exclude); }
+function advise(p){
+  if(!p||p.mv||p.busy||!p.at) return null;
+  const show=p.order.show; let a=null;
+  if(p.kind==='request'){
+    if(p.at==='pc'){
+      if(G.tutorialDirect && !p.enc) a={act:'send',to:'stream'};
+      else if(!p.enc) a={act:'encrypt'};
+      else { const v=bestVpn(show); a=v?{act:'send',to:v}:null; }
+    } else {
+      if(!show.a.includes(p.at)){ const v=bestVpn(show,p.at); a=v?{act:'send',to:v}:null; }
+      else if(p.enc) a={act:'decrypt'};
+      else a={act:'send',to:'stream'};
+    }
+  } else {
+    if(p.at==='pc') a=p.enc?{act:'decrypt'}:null;
+    else a=p.enc?{act:'send',to:'pc'}:{act:'encrypt'};
+  }
+  if(a&&a.act==='send'&&!targets(p).includes(a.to)) return null;
+  return a;
+}
+function hintText(p,a){
+  const s=p.order.show;
+  if(a.act==='send'){
+    if(a.to==='stream') return G.tutorialDirect ? `נסה לשלוח את הבקשה ישר ל${BRAND.stream} 📤` : `📤 שלח ל${BRAND.stream} – הוא יראה IP מ${C[p.at].f} ${C[p.at].n}`;
+    if(a.to==='pc') return '📤 שלח את הסרט המוצפן הביתה למחשב';
+    if(p.at!=='pc') return `🗺️ הסדרה לא זמינה כאן – העבר לשרת ב${C[a.to].f} ${C[a.to].n}`;
+    return `📤 שלח לשרת ה‑VPN ב${C[a.to].f} ${C[a.to].n} (שם "${s.n}" זמינה)`;
+  }
+  if(a.act==='encrypt') return p.kind==='request' ? '🔒 הצפן את הבקשה לפני שהיא יוצאת לאינטרנט' : '🔒 הצפן את הסרט לדרך הביתה';
+  return p.at==='pc' ? `🔓 פענח במחשב – ו${BRAND.hero} מתחיל לצפות!` : '🔓 פענח בשרת ה‑VPN (רק לו יש את המפתח)';
+}
+let hintKey='~';
+function updHint(){
+  let txt='',key='',hl=[];
+  if(G.hintsOn && !G.auto && G.running){
+    const p = (G.selected&&advise(G.selected)) ? G.selected : G.packets.find(q=>advise(q));
+    if(p){
+      const a=advise(p);
+      txt = (G.selected!==p ? '👆 בחר את החבילה המהבהבת ← ' : '') + hintText(p,a);
+      if(G.selected!==p) hl=[p.el]; else if(G.sendMode) hl=[nodeEls[a.to]]; else hl=[BTN[a.act]];
+      key=[p.id,a.act,a.to,G.selected===p,G.sendMode].join('|');
+    }
+  }
+  if(key===hintKey) return; hintKey=key;
+  const h=$('#hint'); h.textContent=txt; h.classList.toggle('hidden',!txt);
+  document.querySelectorAll('.glow').forEach(e=>e.classList.remove('glow'));
+  hl.forEach(e=>e&&e.classList.add('glow'));
+}
+function autopilot(){
+  for(const p of G.packets){ const a=advise(p); if(!a) continue;
+    if(a.act==='send') doSend(p,a.to); else startBusy(p,a.act); return; }
+}
+
+/* ================= INPUT ================= */
+function select(p){ if(!p||p.mv||G.auto) return; G.selected=p; cancelSend(); beep(500,.04); }
+function cancelSend(){ G.sendMode=false; for(const id in nodeEls) nodeEls[id].classList.remove('target'); }
+function nodeTap(id){
+  if(G.sendMode){
+    if(targets(G.selected).includes(id)) return doSend(G.selected,id);
+    if(G.outages[id]) float(POS[id],'⚠️ השרת לא זמין כרגע','bad');
+    else if(id!==G.selected.at) float(POS[id],'❌ אי אפשר לשלוח לשם','bad');
+    cancelSend(); return;
+  }
+  const p=G.packets.find(q=>q.at===id&&!q.busy)||G.packets.find(q=>q.at===id);
+  if(p) select(p);
+}
+stage.addEventListener('click',e=>{
+  if(!G.running||modalOpen) return;
+  const ad=e.target.closest('.ad');
+  if(ad){ if(e.target.closest('button')){ ad.remove(); beep(300,.05); } return; }
+  if(G.auto) return;
+  const pe=e.target.closest('.packet');
+  if(pe){
+    const p=G.packets.find(q=>q.id==pe.dataset.pid);
+    if(G.sendMode && p && p.at && p!==G.selected) return nodeTap(p.at);
+    return select(p);
+  }
+  const ne=e.target.closest('.node'); if(ne) return nodeTap(ne.dataset.node);
+  cancelSend(); G.selected=null;
+});
+$('#tbtns').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||!G.running||modalOpen) return;
+  const p=G.selected; if(!p) return;
+  if(b.classList.contains('cancel')){ cancelSend(); return; }
+  const act=b.dataset.act;
+  if(act==='send'){
+    const t=targets(p);
+    if(!t.length) return float(posOf(p), G.outages[p.at]?'🛑 Kill Switch: השרת נפל – אין יציאה':'אין לאן לשלוח','bad');
+    if(t.length===1) return doSend(p,t[0]);
+    G.sendMode=true; t.forEach(id=>nodeEls[id].classList.add('target'));
+  } else startBusy(p,act);
+});
+$('#b-hint').onclick=()=>{ G.hintsOn=!G.hintsOn; G.hintsPref=G.hintsOn; updHud(); };
+$('#b-sound').onclick=()=>{ soundOn=!soundOn; updHud(); };
+$('#b-pause').onclick=()=>{ if(modalOpen||!G.L) return; showModal('<div class="big">⏸</div><h3 style="text-align:center">המשחק מושהה</h3>',[{t:'▶ המשך'},{t:'🔁 התחל שלב מחדש',sec:true,fn:()=>startLevel(G.level,G.L)},{t:'🏠 תפריט ראשי',sec:true,fn:menu}]); };
+
+/* ================= RENDER ================= */
+let hudCache='';
+function updHud(){
+  const L=G.L||{};
+  const s=[L.title||'',G.coins,Math.max(0,Math.round(G.privacy)),G.strikes,G.orders.filter(o=>o.ok).length,G.spawned,G.hintsOn,soundOn].join('|');
+  if(s===hudCache) return; hudCache=s;
+  $('#h-level').textContent=L.auto?'👻 '+BRAND.vpnShort:(L.title||'');
+  $('#h-coins').textContent=G.coins;
+  const pr=Math.max(0,G.privacy||0), pb=$('#h-priv'); pb.style.width=pr+'%'; pb.style.background=pr>60?'#4f8':pr>30?'#fc0':'#f44';
+  $('#h-lives').textContent = L.auto?'':'❤️'.repeat(Math.max(0,3-G.strikes))+'🖤'.repeat(Math.min(3,G.strikes));
+  $('#h-prog').textContent = L.orders&&isFinite(L.orders) ? `📺 ${G.orders.filter(o=>o.done&&o.ok).length}/${L.orders}` : '';
+  $('#b-hint').classList.toggle('off',!G.hintsOn); $('#b-sound').textContent=soundOn?'🔊':'🔇';
+}
+let infoCache='';
+function updToolbar(){
+  if(G.auto) return;
+  const p=G.selected, ok=p&&!p.busy&&!p.mv;
+  BTN.encrypt.disabled=!(ok&&!p.enc); BTN.decrypt.disabled=!(ok&&p.enc);
+  BTN.send.disabled=!(ok&&targets(p).length);
+  BTN.send.classList.toggle('cancel',!!G.sendMode);
+  BTN.send.innerHTML = G.sendMode ? '✖<span>ביטול</span>' : '📤<span>שולח</span>';
+  if(G.sendMode) BTN.send.disabled=false;
+  let t;
+  if(G.sendMode) t='👇 בחר יעד (מסומן בירוק)';
+  else if(p) t=`${p.kind==='request'?'📨 בקשה':'🎬 סרט'}: ${p.order.show.e} ${p.order.show.n} · זמין ב: ${flags(p.order.show.a)} · ${p.enc?'🔒 מוצפן':'🔓 גלוי'}`;
+  else t='👆 הקש על חבילה (📨 / 🎬) כדי לטפל בה';
+  if(t!==infoCache){ infoCache=t; $('#tinfo').textContent=t; }
+}
+function renderPackets(){
+  const groups={};
+  for(const p of G.packets) if(p.at)(groups[p.at]=groups[p.at]||[]).push(p);
+  for(const p of G.packets){
+    let x,y,dx=0,dy=0;
+    if(p.mv) ({x,y}=bez(p.mv.from,p.mv.to,Math.min(1,p.mv.t)));
+    else if(p.at){ const g=groups[p.at],i=g.indexOf(p),n=g.length; ({x,y}=POS[p.at]);
+      if(!G.portrait && VPNS.includes(p.at)){ dx=-(nodeSz*0.5+30+i*48); dy=0; }
+      else { dx=(i-(n-1)/2)*48; dy=(y<30?1:-1)*(nodeSz*0.5+30); } }
+    else continue;
+    p.el.style.left=x+'%'; p.el.style.top=y+'%'; p.el.style.transform=`translate(${dx}px,${dy}px)`;
+    p.el.classList.toggle('enc',p.enc); p.el.classList.toggle('sel',G.selected===p);
+    if(p.busy) p.el.querySelector('.prog').style.width=(100*p.busy.t/p.busy.dur)+'%';
+  }
+}
+
+/* ================= LOOP ================= */
+function tick(dt){
+  if(!G.running||modalOpen) return;
+  const L=G.L;
+  // spawn orders
+  const active=G.orders.filter(o=>!o.done).length;
+  if(G.spawned<L.orders && active<L.conc){ G.spawnT-=dt; if(G.spawnT<=0){ spawnOrder(); G.spawnT=rand(2,4.5); } }
+  // patience
+  let minR=1;
+  for(const o of G.orders){ if(o.done) continue;
+    o.left-=dt; const r=Math.max(0,o.left/o.max); minR=Math.min(minR,r);
+    o.bar.style.width=(r*100)+'%'; o.bar.style.background=r>.6?'#4f8':r>.3?'#fc0':'#f44';
+    if(r<.3&&!o.warned){ o.warned=true; if(!G.auto) say(`נו כבר!! איפה "${o.show.n}"? 😤`); }
+    if(o.left<=0) expire(o);
+  }
+  const face=$('#viewer .face');
+  if(face.textContent!=='🤩'||Math.random()<.01) face.textContent = active===0?'😌':minR>.6?'🙂':minR>.3?'😐':'😠';
+  // packets
+  for(const p of [...G.packets]){
+    if(p.busy){ p.busy.t+=dt; if(p.busy.t>=p.busy.dur) finishBusy(p); }
+    else if(p.mv){
+      p.mv.t+=dt/p.mv.dur;
+      if(!p.mv.chk && p.mv.t>=.5 && (p.mv.from==='pc'||p.mv.to==='pc')){ p.mv.chk=true; exposure(p); }
+      if(p.mv.t>=1) arrive(p);
+    }
+  }
+  // sniffers
+  G.sniffT-=dt; if(G.sniffT<=0){ spawnSniffer(); G.sniffT=rand(...L.sniff); }
+  for(const s of [...G.sniffers]){ s.left-=dt; if(s.left<=0){ s.el.remove(); G.sniffers=G.sniffers.filter(q=>q!==s); } }
+  // outages
+  G.outageT-=dt;
+  if(G.outageT<=0){
+    const on=VPNS.filter(v=>!G.outages[v]);
+    if(on.length>1){ const v=pick(on); G.outages[v]=9; nodeEls[v].classList.add('offline'); float(POS[v],'⚠️ השרת נפל!','bad'); sfx.bad(); explain('outage'); if(G.sendMode) cancelSend(); }
+    G.outageT=rand(13,19);
+  }
+  for(const v in G.outages){ G.outages[v]-=dt; if(G.outages[v]<=0){ delete G.outages[v]; nodeEls[v].classList.remove('offline'); float(POS[v],'✅ השרת חזר לפעול','good'); } }
+  // autopilot
+  if(G.auto){ G.autoT-=dt; if(G.autoT<=0){ G.autoT=.32; autopilot(); } document.querySelectorAll('.ad').forEach(a=>a.remove()); }
+  // win / lose
+  if(G.privacy<=0) return levelFail('privacy');
+  if(G.strikes>=3) return levelFail('patience');
+  if(!G.auto && G.spawned>=L.orders && G.orders.every(o=>o.done)){ G.running=false; setTimeout(levelComplete,700); }
+}
+// mark successful orders for progress counter
+const _deliver=deliver;
+deliver=function(p){ p.order.ok=true; _deliver(p); };
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  tick(dt);
+  if(G.packets) renderPackets();
+  updToolbar(); updHint(); updHud();
+  requestAnimationFrame(frame);
+}
+
+buildNodes(); layout();
+addEventListener('resize',layout);
+addEventListener('orientationchange',()=>setTimeout(layout,200));
+menu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
