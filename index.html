@@ -270,7 +270,7 @@ function dnsIP(d){ const s=srvByDom(d); return d==='google.com'?RD.google:s?s.ip
 function newRound(sd){
   seed=sd; RD=genRound(sd);
   S={known:[{id:'ispdns',icon:'🏢',label:'שרת DNS (ספק האינטרנט)',ip:RD.ispDNS,kind:'dns'},
-    ...RD.servers.map(s=>({id:'vpn-'+s.c,icon:'👻',label:`שרת VPN ${C[s.c].f} ${C[s.c].n}`,ip:null,kind:'vpn',dom:s.dom}))],
+    ...RD.servers.map(s=>({id:'vpn-'+s.c,icon:'🛡️',label:`שרת VPN ${C[s.c].f} ${C[s.c].n}`,ip:null,kind:'vpn',dom:s.dom}))],
     search:false,done:false,mistakes:0,elapsed:0,log:[],fresh:null};
   P=blankP(); timerOn=false; paused=false; updTimer(); render();
   $('#net').classList.add('hidden');
@@ -315,7 +315,7 @@ function ipLayer(inner){
 function packetVisual(){
   let v=ipLayer(contentLayer());
   if(P.vpn!=='none'){ const s=srv(P.vpn);
-    v=`<div class="lay tun"><div class="lh"><span class="tg tun">IP חיצונית</span> יעד: <code>${s.ip}</code> 👻 VPN ${C[s.c].f} · +${TUN} בייט</div>
+    v=`<div class="lay tun"><div class="lh"><span class="tg tun">IP חיצונית</span> יעד: <code>${s.ip}</code> 🛡️ VPN ${C[s.c].f} · +${TUN} בייט</div>
       <div class="lay enc"><div class="lh"><span class="tg enc">🔒 מוצפן</span> רק שרת ה‑VPN יכול לפתוח</div>${v}</div></div>`; }
   return v;
 }
@@ -332,7 +332,7 @@ function renderWork(){
     <div class="lbl">נתיב</div>${chips('path',RD.paths.filter(p=>p.kind!=='watch'||S.search).map(p=>({v:p.v,html:`<code>${p.v}</code>`})))}`;
   const dst=chips('dst',S.known.filter(hasIP).map(k=>({v:k.id,html:`<span>${k.icon} <code>${k.ip}</code></span><small>${k.label}</small>`})));
   const known=RD.servers.filter(s=>srvKnown(s.c));
-  const enc=chips('vpn',[{v:'none',html:'🔓 בלי הצפנה'},...known.map(s=>({v:s.c,html:`<span>🔒 👻 ${C[s.c].f}</span><small>VPN ${C[s.c].n}</small>`}))]);
+  const enc=chips('vpn',[{v:'none',html:'🔓 בלי הצפנה'},...known.map(s=>({v:s.c,html:`<span>🔒 🛡️ ${C[s.c].f}</span><small>VPN ${C[s.c].n}</small>`}))]);
   const spl=chips('n',[1,2,3,4,5,6].map(n=>({v:n,html:`<code>${n===1?'1 · בלי':n}</code>`})));
   const fs=fragSize(P), ts=totalSize(P);
   const frags=P.n>1&&P.type?`<div class="frags">${[...Array(P.n)].map((_,i)=>`<span class="frag ${P.vpn!=='none'?'e':''}">${P.vpn!=='none'?'🔒':'IP'} ${i+1}/${P.n} · ${fmt(Math.max(0,Math.min(fs,ts-i*fs)))}B</span>`).join('')}</div>`:'';
@@ -341,7 +341,7 @@ function renderWork(){
     ${packetVisual()}${frags}
     <div class="grp" data-g="1"><div class="gt"><span class="n">1</span>תוכן</div>${g1}</div>
     <div class="grp" data-g="2"><div class="gt"><span class="n">2</span>יעד IP <small>מהפנקס</small></div>${dst}</div>
-    <div class="grp" data-g="3"><div class="gt"><span class="n">3</span>הצפנה <small>מנהרת VPN</small></div>${enc}${known.length?'':'<div class="lbl">👻 עוד אין IP של אף שרת VPN – שלח שאילתת DNS על השם שלו</div>'}</div>
+    <div class="grp" data-g="3"><div class="gt"><span class="n">3</span>הצפנה <small>מנהרת VPN</small></div>${enc}${known.length?'':'<div class="lbl">🛡️ עוד אין IP של אף שרת VPN – שלח שאילתת DNS על השם שלו</div>'}</div>
     <div class="grp" data-g="4"><div class="gt"><span class="n">4</span>חלוקה לחלקים</div>${spl}</div>
     <button class="clear" data-act="clear">🗑 נקה ופתח פקטה חדשה</button>`;
 }
@@ -388,7 +388,7 @@ function updHint(){
     ['dom',1,()=>srvByDom(T.dom)?`דומיין: ${T.dom} – שרת ה‑VPN ב${cf.f}`:`דומיין: ${T.dom}`,srvByDom(T.dom)?'5.4':'2.2'],['method',1,()=>'שיטה: GET','3.1'],['host',1,()=>`Host: ${T.host}`,T.host==='google.com'?'3.2':'3.4'],
     ['path',1,()=>`נתיב: ${T.path}`,T.host==='google.com'?'3.2':'4.1 · 3.4'],
     ['dst',2,()=>T.dst==='ispdns'?'יעד: שרת ה‑DNS':`יעד: ה‑IP של ${T.dst}`,T.dst==='ispdns'?'2.1':'3.3'],
-    ['vpn',3,()=>T.vpn==='none'?'הצפנה: אפשר בלי':`הצפנה: 👻 VPN ${cf.f} – שם הסרט זמין`,T.vpn==='none'?'2.3':(T.type==='dns'?'2.4':'5.2')],
+    ['vpn',3,()=>T.vpn==='none'?'הצפנה: אפשר בלי':`הצפנה: 🛡️ VPN ${cf.f} – שם הסרט זמין`,T.vpn==='none'?'2.3':(T.type==='dns'?'2.4':'5.2')],
     ['n',4,()=>T.n===1?'חלוקה: בלי':`חלוקה: ${fmt(RD.total)} ÷ ${fmt(RD.mtu)} = ${(RD.total/RD.mtu).toFixed(2)} ← ${T.n}`,'1.2']];
   let txt='הכל מוכן – לחץ 🚀 שלח', rid='0.1', grp=null;
   for(const [k,g,t,r] of F){ if(!(k in T)) continue; if(P[k]!==T[k]){ txt=t(); rid=r; grp=g; break; } }
@@ -466,9 +466,9 @@ const setTxt=(el,t)=>{el.querySelector('span').textContent=t;};
 function buildStage(p){
   const st=$('#stg'); portrait=st.clientHeight>=st.clientWidth*0.9; NODE=portrait?NP:NL;
   const d=knownBy(p.dst), enc=p.vpn!=='none', s=enc&&srv(p.vpn);
-  const destIcon=d.kind==='dns'?'🏢':d.kind==='vpn'?'👻':d.id==='google.com'?'🔎':'🎬';
+  const destIcon=d.kind==='dns'?'🏢':d.kind==='vpn'?'🛡️':d.id==='google.com'?'🔎':'🎬';
   const nodes=[['pc','💻','המחשב',RD.pcIP],['router','📡','ראוטר',RD.pub],['isp','👁️','ספק האינטרנט',''],
-    ['vpn','👻',enc?`VPN ${C[s.c].f}`:'VPN',enc?s.ip:''],['dest',destIcon,d.kind==='dns'?'שרת DNS':d.label.replace(/^שרת /,''),d.ip]];
+    ['vpn','🛡️',enc?`VPN ${C[s.c].f}`:'VPN',enc?s.ip:''],['dest',destIcon,d.kind==='dns'?'שרת DNS':d.label.replace(/^שרת /,''),d.ip]];
   const L=(a,b,c='')=>`<path class="ln ${c}" d="M${NODE[a].x} ${NODE[a].y} L${NODE[b].x} ${NODE[b].y}"/>`;
   const svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="none">${L('pc','router')}${L('router','isp')}${enc?L('isp','vpn','tun')+L('vpn','dest'):`<path class="ln by" d="M${NODE.isp.x} ${NODE.isp.y} L${NODE.by.x} ${NODE.by.y} L${NODE.dest.x} ${NODE.dest.y}"/>`}</svg>`;
   $('#stg').innerHTML=svg+nodes.map(([id,ic,lb,ip])=>`<div class="nn ${id==='vpn'?(enc?'vpn':'dim'):''}" data-n="${id}" style="left:${NODE[id].x}%;top:${NODE[id].y}%"><b>${ic}</b><span>${lb}</span>${ip?`<small>${ip}</small>`:''}</div>`).join('');
@@ -503,7 +503,7 @@ async function runAnim(p,err){
     await fly(pk,[N.isp,N.vpn],500);
     nodeCls('vpn','good'); pk.forEach(e=>{e.className='fly plain'; setTxt(e,ic);});
     bubble('vpn',`🔓 פותח את המעטפה ומפענח · שולח בשמו מ‑<code>${s.ip}</code> ${C[s.c].f}`,'good');
-    cap(`👻 שרת ה‑VPN ב${C[s.c].n} מפענח את הפקטות ושולח אותן הלאה – בשמו`); sfx.ok(); await wait(1100);
+    cap(`🛡️ שרת ה‑VPN ב${C[s.c].n} מפענח את הפקטות ושולח אותן הלאה – בשמו`); sfx.ok(); await wait(1100);
     await fly(pk,[N.vpn,N.dest],500);
   } else await fly(pk,[N.isp,N.by,N.dest],700);
   if(err){
@@ -521,7 +521,7 @@ async function runAnim(p,err){
   if(enc){
     await fly(rsp,[N.dest,N.vpn],500,80);
     rsp.forEach(e=>{e.className='fly enc'; e.dataset.t=e.querySelector('span').textContent; setTxt(e,'🔒');});
-    bubble('vpn','🔒 מצפין את התשובה ושולח אליך','good'); cap('👻 שרת ה‑VPN מצפין את התשובה חזרה'); sfx.ok(); await wait(900);
+    bubble('vpn','🔒 מצפין את התשובה ושולח אליך','good'); cap('🛡️ שרת ה‑VPN מצפין את התשובה חזרה'); sfx.ok(); await wait(900);
     await fly(rsp,[N.vpn,N.isp],500,80); bubble('isp','👁️ 🔒 שוב ג׳יבריש','good');
   } else await fly(rsp,[N.dest,N.by,N.isp],650,80);
   await fly(rsp,[N.isp,N.router],450,80);
@@ -661,7 +661,7 @@ function win(){
     <div class="stats"><div><b>${S.elapsed.toFixed(1)}</b><small>שניות</small></div><div><b>${S.mistakes}</b><small>טעויות</small></div><div><b style="color:var(--am)">${sc.toFixed(1)}</b><small>ציון</small></div></div>
     <p style="text-align:center;margin-top:10px"><b>${grade}</b>${mode==='train'?'<br><span style="color:var(--dim);font-size:13px">מצב אימון – לא נכנס לטבלה</span>':''}</p>
     ${same.length?`<div class="sub">🏆 סבב #${seed}</div>${lbTable(same)}`:''}
-    <div class="cg">👻 כל המנהרה הזו – הצפנה, עטיפה, החלפת מדינה והסתרה מספק האינטרנט – היא בדיוק מה ש‑<b>${BRAND.vpn}</b> עושה בשבילך, אוטומטית, בלחיצה אחת.</div>
+    <div class="cg">🛡️ כל המנהרה הזו – הצפנה, עטיפה, החלפת מדינה והסתרה מספק האינטרנט – היא בדיוק מה ש‑<b>${BRAND.vpn}</b> עושה בשבילך, אוטומטית, בלחיצה אחת.</div>
     <div class="btns"><button class="act" id="wAgain">🔁 אותו סבב שוב</button><button class="sec" id="wNew">🎲 סבב חדש</button><button class="sec" id="wLb">🏆 טבלת שיאים</button></div>`);
   $('#wAgain').onclick=()=>{ closeOv(); newRound(seed); countdown(); };
   $('#wNew').onclick=()=>menu(true); $('#wLb').onclick=showLb;
