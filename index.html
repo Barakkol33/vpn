@@ -48,7 +48,8 @@ main{max-width:760px;margin:12px auto;padding:0 12px max(24px,env(safe-area-inse
 .res{display:flex;align-items:center;gap:8px;background:#0a1020;border:1px solid #24324d;border-radius:10px;padding:6px 8px;margin-top:5px}
 .res .rt{font-family:var(--mono);font-weight:700;color:var(--am);white-space:nowrap}
 .res div{flex:1;min-width:0}.res b{display:block;font-size:13.5px}.res small{color:var(--dim);font-size:11.5px}
-.res .fl{font-size:22px}
+.res .fl{font-size:22px;display:flex;flex-direction:column;align-items:center;line-height:1.1;white-space:nowrap}
+.res .fl small{font-size:10.5px;color:var(--am)}
 .sub{font-size:11.5px;color:var(--dim);margin:10px 2px 4px}
 .ptype{font-size:12.5px;margin:0 2px 8px;color:var(--dim)}
 .ptype b{color:var(--txt)}
@@ -304,7 +305,7 @@ const domainList=()=>[...RD.domains1,...(S.search?RD.domains2:[])];
 function renderKnown(){
   const rows=S.known.map(k=>`<div class="ar ${S.fresh===k.id?'new':''}">${k.icon}<span>${k.label}${k.kind==='vpn'?`<br><code style="color:var(--dim);font-size:11px">${k.dom}</code>`:''}</span><code style="${k.ip?'':'color:var(--dim)'}">${k.ip||'❓ IP לא ידוע'}</code></div>`).join('');
   let res='';
-  if(S.search) res=`<div class="sub">🔍 תוצאות חיפוש: ${RD.g.he} (${RD.g.en})</div>`+RD.movies.map(m=>`<div class="res"><span class="rt">⭐${m.rating}</span><div><b>${m.title}</b><small><code>${m.site}</code> · id <code>${m.id}</code></small></div><span class="fl" title="${C[m.country].n}">${C[m.country].f}</span></div>`).join('');
+  if(S.search) res=`<div class="sub">🔍 תוצאות חיפוש: ${RD.g.he} (${RD.g.en}) · הדגל = המדינה שבה הסרט זמין (לא הסיומת של האתר)</div>`+RD.movies.map(m=>`<div class="res"><span class="rt">⭐${m.rating}</span><div><b>${m.title}</b><small><code>${m.site}</code> · id <code>${m.id}</code></small></div><span class="fl" title="${C[m.country].n}">${C[m.country].f}<small>זמין רק ב${C[m.country].n}</small></span></div>`).join('');
   $('#known').innerHTML=`<h2>📇 פנקס כתובות <small>היעדים שאפשר לשלוח אליהם</small></h2><div class="addr">${rows}</div>${res}`;
 }
 function contentLayer(){
