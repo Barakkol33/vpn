@@ -32,7 +32,7 @@ em{color:var(--dim);font-style:normal}
 .ibtn{background:var(--card);border:1px solid var(--line);border-radius:10px;height:36px;min-width:36px;font-size:17px;padding:0 8px}
 #hint{max-width:760px;margin:8px auto 0;display:flex;gap:8px;align-items:center;background:linear-gradient(90deg,#2de2e61f,#2de2e608);border:1px solid #2de2e655;border-radius:12px;padding:7px 10px;font-size:13.5px}
 .rid{font-family:var(--mono);background:var(--cy);color:#000;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;white-space:nowrap}
-main{max-width:760px;margin:12px auto;padding:0 12px 150px;display:flex;flex-direction:column;gap:12px}
+main{max-width:760px;margin:12px auto;padding:0 12px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
 .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:18px;padding:12px}
 .card>h2{margin:0 2px 10px;font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:8px}
 .card>h2 small{font-weight:400;color:var(--dim);font-size:11.5px}
@@ -80,8 +80,8 @@ main{max-width:760px;margin:12px auto;padding:0 12px 150px;display:flex;flex-dir
 .chip.sel{border-color:var(--cy);background:#2de2e614;color:var(--cy);box-shadow:0 0 12px #2de2e633}
 .chip.sel small{color:#9be9eb}
 .clear{background:none;border:none;color:var(--dim);font-size:12.5px;margin-top:10px;text-decoration:underline}
-#sendbar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:#070a12f0;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:8px 12px max(10px,env(safe-area-inset-bottom))}
-#sendbar .in{max-width:760px;margin:auto;display:flex;gap:10px;align-items:center}
+#sendbar{padding:10px 12px}
+#sendbar .in{display:flex;gap:10px;align-items:center}
 .meter{flex:1;min-width:0}
 .meter .mt{font-size:12px;display:flex;justify-content:space-between;gap:6px;margin-bottom:4px}
 .meter .mt b{font-family:var(--mono)}
@@ -94,7 +94,7 @@ main{max-width:760px;margin:12px auto;padding:0 12px 150px;display:flex;flex-dir
 .log{display:flex;flex-direction:column;gap:4px;font-size:12.5px;max-height:220px;overflow:auto}
 .log div{padding:4px 8px;border-radius:7px;background:#0a1020}
 .log .b{color:#ffb3c9}.log .g{color:#b9ffd9}
-#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;width:min(94vw,520px);pointer-events:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;width:min(94vw,520px);pointer-events:none}
 .t{background:#0d1320f2;border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-size:14px;box-shadow:0 8px 30px #000a;animation:tin .25s;text-align:center}
 .t.bad{border-color:var(--pk);color:#ffc2d4}.t.good{border-color:var(--ok);color:#c7ffe3}
 @keyframes tin{from{opacity:0;transform:translateY(10px)}}
@@ -118,8 +118,8 @@ a.sec{display:block;text-align:center;color:var(--txt);text-decoration:none}
 #cd{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#04060ccc;font-family:var(--mono);font-size:120px;font-weight:700;color:var(--cy);text-shadow:0 0 40px var(--cy)}
 #cd span{animation:pop .8s}
 @keyframes pop{from{transform:scale(2.2);opacity:0}}
-#net{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 40%,#0f1a33,#04060c 70%);display:flex;flex-direction:column}
-#net .stg{position:relative;flex:1;margin:0 auto;width:100%;max-width:1000px}
+#net{position:relative;background:radial-gradient(ellipse at 50% 40%,#0f1a33,#04060c 70%);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+#net .stg{position:relative;height:min(68vh,480px);width:100%}
 #net svg{position:absolute;inset:0;width:100%;height:100%}
 #net .ln{fill:none;stroke:#2a3858;stroke-width:3;vector-effect:non-scaling-stroke}
 #net .ln.tun{stroke:var(--vpn);stroke-dasharray:8 8;animation:dash 1s linear infinite;opacity:.85}
@@ -163,6 +163,12 @@ table.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
 .rb-idea{margin:4px 0 8px!important;color:#b9c6e6;font-size:13.5px;background:#2de2e60d;border-right:3px solid var(--cy);padding:5px 9px;border-radius:6px}
 .rb-rule{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0;line-height:1.45}
 .rb-id{font-family:var(--mono);font-weight:700;font-size:11.5px;background:var(--cy);color:#000;border-radius:6px;padding:2px 6px;flex:none;margin-top:1px}
+.tasks{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.tasks li{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:5px 9px;border-radius:9px;background:#0a1020;border:1px solid #1f2b45;color:var(--dim)}
+.tasks li .ck{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-family:var(--mono);background:#1a2440;flex:none}
+.tasks li.done{color:#8fdcb4}.tasks li.done .ck{background:var(--ok);color:#000}
+.tasks li.done span:last-child{text-decoration:line-through;text-decoration-color:#3dfc9b66}
+.tasks li.cur{color:var(--txt);border-color:var(--cy);background:#2de2e60f;font-weight:700}.tasks li.cur .ck{background:var(--cy);color:#000}
 .hidden{display:none!important}
 @media (max-width:420px){#timer{font-size:20px;min-width:80px}#send{padding:0 16px;font-size:16px}}
 </style>
@@ -173,6 +179,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
     <div id="timer">00:00.0</div>
     <div class="pill" id="mist">❌ <span id="mistN">0</span></div>
     <div style="flex:1"></div>
+    <button class="ibtn" id="bSnd" title="צליל">🔇</button>
     <button class="ibtn" id="bRules" title="ספר החוקים">📖</button>
     <button class="ibtn" id="bMenu" title="תפריט">☰</button>
   </div>
@@ -180,16 +187,17 @@ table.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
   <div id="hint" class="hidden"></div>
 </div>
 <main>
+  <section class="card" id="tasks"></section>
   <section class="card work" id="work"></section>
   <section class="card" id="known"></section>
+  <section class="card" id="sendbar"><div class="in">
+    <div class="meter" id="meter"></div>
+    <button id="send">🚀 שלח</button>
+  </div></section>
+  <section id="net" class="hidden"><div class="stg" id="stg"></div><div id="cap"></div></section>
   <section class="card"><h2>📜 יומן שליחות</h2><div class="log" id="log"></div></section>
 </main>
-<div id="sendbar"><div class="in">
-  <div class="meter" id="meter"></div>
-  <button id="send">🚀 שלח</button>
-</div></div>
 <div id="toast"></div>
-<div id="net" class="hidden"><div class="stg" id="stg"></div><div id="cap"></div></div>
 <div id="ov" class="ov hidden"><div class="panel" id="panel"></div></div>
 <div id="cd" class="hidden"></div>
 
@@ -208,6 +216,7 @@ const GENRES=[
  {he:'טבע',en:'nature',e:'🦁',bg:'linear-gradient(160deg,#0f4a2a,#08120c)',titles:['מלך הסוואנה','מעמקי הים','ציפורי הנדידה']},
 ];
 const C={US:{f:'🇺🇸',n:'ארה״ב'},UK:{f:'🇬🇧',n:'בריטניה'},JP:{f:'🇯🇵',n:'יפן'},DE:{f:'🇩🇪',n:'גרמניה'}};
+const VPN_ZONE='minhara-vpn.net'; // שמות שרתי ה-VPN: us.<zone>, de.<zone> ...
 const SITES=['seretflix.com','kolnoa.tv','popcorn.net','moviebox.io','cinemania.co','bingeit.tv'];
 
 /* ================= RNG ================= */
@@ -230,7 +239,7 @@ function genRound(sd){
   const ratings=[...rs].map(x=>x/10), idl=[...ids];
   const movies=[0,1,2].map(i=>({title:titles[i],rating:ratings[i],country:ctr[i],site:sites[i],id:idl[i],ip:pubIP()}));
   const best=movies.reduce((a,b)=>b.rating>a.rating?b:a);
-  const servers=Object.keys(C).map(c=>({c,ip:pubIP()}));
+  const servers=Object.keys(C).map(c=>({c,ip:pubIP(),dom:`${c.toLowerCase()}.${VPN_ZONE}`}));
   const mtu=rp([500,1000,1500]), k=ri(2,5);
   const total=mtu*(k-1)+ri(1,mtu/10-1)*10, watchSize=total-TUN;
   const google=`142.250.${ri(1,250)}.${ri(1,250)}`, ispDNS=`80.179.${ri(1,250)}.${ri(1,250)}`;
@@ -239,26 +248,32 @@ function genRound(sd){
   if(order.every((v,i)=>v===i+1)) order.reverse();
   const decoyG=rp(['gooogle.com','g00gle.com','googel.com']);
   const [nm,tld]=best.site.split('.'); const decoyS=rp([`${nm}-hd.${tld}`,`${nm}${nm.slice(-1)}.${tld}`]);
-  const domains1=shuffle(['google.com',decoyG]), domains2=shuffle([...sites,decoyS]);
+  const domains1=shuffle(['google.com',decoyG,...servers.map(s=>s.dom)]), domains2=shuffle([...sites,decoyS]);
   const paths=shuffle([...[g,...others].map(x=>({v:'/search?q='+x.en,kind:'search',g:x})),{v:'/login',kind:'login'},...movies.map(m=>({v:'/watch?id='+m.id,kind:'watch',m}))]);
   RNG=Math.random;
   return {g,movies,best,servers,mtu,k,total,watchSize,google,ispDNS,pcIP,pub,respN,order,decoyG,decoyS,domains1,domains2,paths};
 }
 
 /* ================= STATE ================= */
-let RD,S,P,mode='race',seed=0,timerOn=false,paused=false,lastTs=0,soundOn=true,AC,busy=false;
+let RD,S,P,mode='race',seed=0,timerOn=false,paused=false,lastTs=0,soundOn=false,AC,busy=false;
 let playerName=''; try{playerName=localStorage.getItem('nd_name')||''}catch(e){}
+try{soundOn=localStorage.getItem('nd_sound')==='1'}catch(e){}
 const blankP=()=>({type:null,dom:null,method:null,host:null,path:null,dst:null,vpn:'none',n:1});
 const srv=c=>RD.servers.find(s=>s.c===c);
 const knownBy=id=>S.known.find(k=>k.id===id);
 const pathObj=v=>RD.paths.find(p=>p.v===v);
+const srvByDom=d=>RD.servers.find(s=>s.dom===d);
+const hasIP=k=>!!k.ip;
+const srvKnown=c=>hasIP(knownBy('vpn-'+c));
+function dnsIP(d){ const s=srvByDom(d); return d==='google.com'?RD.google:s?s.ip:RD.best.ip; }
 
 function newRound(sd){
   seed=sd; RD=genRound(sd);
   S={known:[{id:'ispdns',icon:'🏢',label:'שרת DNS (ספק האינטרנט)',ip:RD.ispDNS,kind:'dns'},
-    ...RD.servers.map(s=>({id:'vpn-'+s.c,icon:'👻',label:`שרת VPN ${C[s.c].f} ${C[s.c].n}`,ip:s.ip,kind:'vpn'}))],
+    ...RD.servers.map(s=>({id:'vpn-'+s.c,icon:'👻',label:`שרת VPN ${C[s.c].f} ${C[s.c].n}`,ip:null,kind:'vpn',dom:s.dom}))],
     search:false,done:false,mistakes:0,elapsed:0,log:[],fresh:null};
   P=blankP(); timerOn=false; paused=false; updTimer(); render();
+  $('#net').classList.add('hidden');
 }
 
 /* ================= SOUND ================= */
@@ -283,7 +298,7 @@ function chips(group,opts){
 }
 const domainList=()=>[...RD.domains1,...(S.search?RD.domains2:[])];
 function renderKnown(){
-  const rows=S.known.map(k=>`<div class="ar ${S.fresh===k.id?'new':''}">${k.icon}<span>${k.label}</span><code>${k.ip}</code></div>`).join('');
+  const rows=S.known.map(k=>`<div class="ar ${S.fresh===k.id?'new':''}">${k.icon}<span>${k.label}${k.kind==='vpn'?`<br><code style="color:var(--dim);font-size:11px">${k.dom}</code>`:''}</span><code style="${k.ip?'':'color:var(--dim)'}">${k.ip||'❓ IP לא ידוע'}</code></div>`).join('');
   let res='';
   if(S.search) res=`<div class="sub">🔍 תוצאות חיפוש: ${RD.g.he} (${RD.g.en})</div>`+RD.movies.map(m=>`<div class="res"><span class="rt">⭐${m.rating}</span><div><b>${m.title}</b><small><code>${m.site}</code> · id <code>${m.id}</code></small></div><span class="fl" title="${C[m.country].n}">${C[m.country].f}</span></div>`).join('');
   $('#known').innerHTML=`<h2>📇 פנקס כתובות <small>היעדים שאפשר לשלוח אליהם</small></h2><div class="addr">${rows}</div>${res}`;
@@ -313,10 +328,11 @@ function renderWork(){
   let g1=chips('type',[{v:'dns',html:'🔎 שאילתת DNS'},{v:'http',html:'📝 בקשת HTTP'}]);
   if(P.type==='dns') g1+=`<div class="lbl">על איזה דומיין שואלים?</div>${chips('dom',doms)}`;
   if(P.type==='http') g1+=`<div class="lbl">שיטה</div>${chips('method',[{v:'GET',html:'<code>GET</code>'},{v:'POST',html:'<code>POST</code>'}])}
-    <div class="lbl">Host (שם האתר)</div>${chips('host',doms)}
+    <div class="lbl">Host (שם האתר)</div>${chips('host',doms.filter(o=>!srvByDom(o.v)))}
     <div class="lbl">נתיב</div>${chips('path',RD.paths.filter(p=>p.kind!=='watch'||S.search).map(p=>({v:p.v,html:`<code>${p.v}</code>`})))}`;
-  const dst=chips('dst',S.known.map(k=>({v:k.id,html:`<span>${k.icon} <code>${k.ip}</code></span><small>${k.label}</small>`})));
-  const enc=chips('vpn',[{v:'none',html:'🔓 בלי הצפנה'},...RD.servers.map(s=>({v:s.c,html:`<span>🔒 👻 ${C[s.c].f}</span><small>VPN ${C[s.c].n}</small>`}))]);
+  const dst=chips('dst',S.known.filter(hasIP).map(k=>({v:k.id,html:`<span>${k.icon} <code>${k.ip}</code></span><small>${k.label}</small>`})));
+  const known=RD.servers.filter(s=>srvKnown(s.c));
+  const enc=chips('vpn',[{v:'none',html:'🔓 בלי הצפנה'},...known.map(s=>({v:s.c,html:`<span>🔒 👻 ${C[s.c].f}</span><small>VPN ${C[s.c].n}</small>`}))]);
   const spl=chips('n',[1,2,3,4,5,6].map(n=>({v:n,html:`<code>${n===1?'1 · בלי':n}</code>`})));
   const fs=fragSize(P), ts=totalSize(P);
   const frags=P.n>1&&P.type?`<div class="frags">${[...Array(P.n)].map((_,i)=>`<span class="frag ${P.vpn!=='none'?'e':''}">${P.vpn!=='none'?'🔒':'IP'} ${i+1}/${P.n} · ${fmt(Math.max(0,Math.min(fs,ts-i*fs)))}B</span>`).join('')}</div>`:'';
@@ -325,7 +341,7 @@ function renderWork(){
     ${packetVisual()}${frags}
     <div class="grp" data-g="1"><div class="gt"><span class="n">1</span>תוכן</div>${g1}</div>
     <div class="grp" data-g="2"><div class="gt"><span class="n">2</span>יעד IP <small>מהפנקס</small></div>${dst}</div>
-    <div class="grp" data-g="3"><div class="gt"><span class="n">3</span>הצפנה <small>מנהרת VPN</small></div>${enc}</div>
+    <div class="grp" data-g="3"><div class="gt"><span class="n">3</span>הצפנה <small>מנהרת VPN</small></div>${enc}${known.length?'':'<div class="lbl">👻 עוד אין IP של אף שרת VPN – שלח שאילתת DNS על השם שלו</div>'}</div>
     <div class="grp" data-g="4"><div class="gt"><span class="n">4</span>חלוקה לחלקים</div>${spl}</div>
     <button class="clear" data-act="clear">🗑 נקה ופתח פקטה חדשה</button>`;
 }
@@ -335,23 +351,31 @@ function renderMeter(){
   $('#meter').innerHTML=`<div class="mt"><span>📏 ${P.n>1?`כל חלק: <b>${fmt(f)}</b>`:`גודל: <b>${fmt(t)}</b>`} / מקס׳ <b>${fmt(RD.mtu)}</b> בייט</span><span>${over?'⚠️ גדולה מדי':P.type?'✔ עוברת':''}</span></div>
     <div class="bar ${over?'over':''}"><i style="width:${Math.min(100,f/RD.mtu*100)}%"></i></div>`;
 }
+function renderTasks(){
+  const b=RD.best, vpnOk=srvKnown(b.country), siteOk=!!knownBy(b.site);
+  const done=[!!knownBy('google.com'),S.search,vpnOk||siteOk,vpnOk,siteOk,S.done];
+  const cur=done.indexOf(false);
+  const items=window.GAME_RULES.order.map((t,i)=>`<li class="${done[i]?'done':i===cur?'cur':''}"><span class="ck">${done[i]?'✓':i+1}</span><span>${t}</span></li>`).join('');
+  $('#tasks').innerHTML=`<h2>✅ רשימת משימות <small>${done.filter(Boolean).length}/${done.length}</small></h2><ul class="tasks">${items}</ul>`;
+}
 function renderLog(){
   $('#log').innerHTML=S.log.length?S.log.map(l=>`<div class="${l.c}">${l.t}</div>`).join(''):'<div><em>עוד לא נשלח כלום</em></div>';
 }
 function render(){
   $('#mission').innerHTML=`${RD.g.e} ${BRAND.hero} רוצה סרט <b>${RD.g.he}</b> · <code style="color:var(--dim)">#${seed}</code>`;
   $('#mistN').textContent=S.mistakes;
-  renderKnown(); renderWork(); renderMeter(); renderLog(); updHint();
+  renderTasks(); renderKnown(); renderWork(); renderMeter(); renderLog(); updHint();
   S.fresh=null;
 }
 
 /* ================= HINTS (training) ================= */
-function stage(){ const b=RD.best; return !knownBy('google.com')?0:!S.search?1:!knownBy(b.site)?2:3; }
+function stage(){ const b=RD.best; return !knownBy('google.com')?0:!S.search?1:!srvKnown(b.country)?2:!knownBy(b.site)?3:4; }
 function target(){
   const b=RD.best;
   return [
     {type:'dns',dom:'google.com',dst:'ispdns',vpn:'none',n:1},
     {type:'http',method:'GET',host:'google.com',path:'/search?q='+RD.g.en,dst:'google.com',vpn:'none',n:1},
+    {type:'dns',dom:srv(b.country).dom,dst:'ispdns',vpn:'none',n:1},
     {type:'dns',dom:b.site,dst:'ispdns',vpn:b.country,n:1},
     {type:'http',method:'GET',host:b.site,path:'/watch?id='+b.id,dst:b.site,vpn:b.country,n:RD.k},
   ][stage()];
@@ -361,7 +385,7 @@ function updHint(){
   if(mode!=='train'||S.done){ h.classList.add('hidden'); return; }
   const T=target(), cf=C[RD.best.country];
   const F=[['type',1,()=>`תוכן: ${T.type==='dns'?'🔎 שאילתת DNS':'📝 בקשת HTTP'}`,T.type==='dns'?'2.1':'3.1'],
-    ['dom',1,()=>`דומיין: ${T.dom}`,'2.2'],['method',1,()=>'שיטה: GET','3.1'],['host',1,()=>`Host: ${T.host}`,T.host==='google.com'?'3.2':'3.4'],
+    ['dom',1,()=>srvByDom(T.dom)?`דומיין: ${T.dom} – שרת ה‑VPN ב${cf.f}`:`דומיין: ${T.dom}`,srvByDom(T.dom)?'5.4':'2.2'],['method',1,()=>'שיטה: GET','3.1'],['host',1,()=>`Host: ${T.host}`,T.host==='google.com'?'3.2':'3.4'],
     ['path',1,()=>`נתיב: ${T.path}`,T.host==='google.com'?'3.2':'4.1 · 3.4'],
     ['dst',2,()=>T.dst==='ispdns'?'יעד: שרת ה‑DNS':`יעד: ה‑IP של ${T.dst}`,T.dst==='ispdns'?'2.1':'3.3'],
     ['vpn',3,()=>T.vpn==='none'?'הצפנה: אפשר בלי':`הצפנה: 👻 VPN ${cf.f} – שם הסרט זמין`,T.vpn==='none'?'2.3':(T.type==='dns'?'2.4':'5.2')],
@@ -440,7 +464,7 @@ function nodeCls(n,c){ const el=$(`#stg .nn[data-n="${n}"]`); if(el){ el.classLi
 function mkFly(cls,txt,dx=0,lab=''){ const el=document.createElement('div'); el.className='fly '+cls; el.innerHTML=`<span>${txt}</span>`+(lab?`<small>${lab}</small>`:''); el.style.setProperty('--dx',dx+'px'); $('#stg').appendChild(el); return el; }
 const setTxt=(el,t)=>{el.querySelector('span').textContent=t;};
 function buildStage(p){
-  portrait=innerHeight>=innerWidth*0.9; NODE=portrait?NP:NL;
+  const st=$('#stg'); portrait=st.clientHeight>=st.clientWidth*0.9; NODE=portrait?NP:NL;
   const d=knownBy(p.dst), enc=p.vpn!=='none', s=enc&&srv(p.vpn);
   const destIcon=d.kind==='dns'?'🏢':d.kind==='vpn'?'👻':d.id==='google.com'?'🔎':'🎬';
   const nodes=[['pc','💻','המחשב',RD.pcIP],['router','📡','ראוטר',RD.pub],['isp','👁️','ספק האינטרנט',''],
@@ -453,6 +477,7 @@ function peek(p){ return p.type==='dns'?`DNS: ${p.dom}?`:`${p.method} ${p.host}$
 async function runAnim(p,err){
   busy=true; paused=true; SPD=1;
   const net=$('#net'); net.classList.remove('hidden'); net.onclick=()=>{SPD=0.18;};
+  net.scrollIntoView({behavior:'smooth',block:'center'});
   buildStage(p);
   const N=NODE, enc=p.vpn!=='none', s=enc&&srv(p.vpn), n=p.n;
   const isWatch=p.type==='http'&&pathObj(p.path).kind==='watch';
@@ -486,7 +511,7 @@ async function runAnim(p,err){
     pk.forEach(e=>e.classList.add('boom')); await wait(2000); return endAnim();
   }
   pk.forEach(e=>e.classList.add('gone')); nodeCls('dest','good'); sfx.ok();
-  let rtxt; if(p.type==='dns') rtxt=`✅ <code>${p.dom}</code> = <code>${p.dom==='google.com'?RD.google:RD.best.ip}</code>`;
+  let rtxt; if(p.type==='dns') rtxt=`✅ <code>${p.dom}</code> = <code>${dnsIP(p.dom)}</code>`;
   else if(isWatch) rtxt=`✅ רואה IP מ${C[s.c].f} – הסרט זמין! שולח ${RD.respN} פקטות`;
   else rtxt='✅ 3 תוצאות חיפוש';
   bubble('dest',rtxt,'good'); cap(isWatch?`🎬 האתר חושב ש${BRAND.hero} ב${C[s.c].n} – ושולח את הסרט`:'📨 התשובה בדרך חזרה'); await wait(900);
@@ -511,7 +536,7 @@ async function runAnim(p,err){
   } else await wait(500);
   return endAnim();
 }
-function endAnim(){ $('#net').classList.add('hidden'); $('#net').onclick=null; busy=false; paused=false; }
+function endAnim(){ $('#net').onclick=null; $('#cap small')?.remove(); busy=false; paused=false; }
 
 /* ================= SEND ================= */
 async function send(){
@@ -527,8 +552,9 @@ async function send(){
     toast(`❌ ${err.msg} <code>(${err.rule})</code>`,'bad'); return;
   }
   if(p.type==='dns'){
-    const id=p.dom, ip=id==='google.com'?RD.google:RD.best.ip;
-    if(!knownBy(id)){ S.known.push({id,icon:id==='google.com'?'🔎':'🎬',label:id,ip,kind:'web',dom:id}); S.fresh=id; }
+    const id=p.dom, ip=dnsIP(id), sv=srvByDom(id);
+    if(sv){ const k=knownBy('vpn-'+sv.c); if(!k.ip){ k.ip=ip; S.fresh=k.id; } }
+    else if(!knownBy(id)){ S.known.push({id,icon:id==='google.com'?'🔎':'🎬',label:id,ip,kind:'web',dom:id}); S.fresh=id; }
     S.log.unshift({c:'g',t:`✅ DNS: ${id} = ${ip}`});
     toast(`📇 נוסף לפנקס: <code>${id}</code>`,'good');
   } else if(pathObj(p.path).kind==='search'){
@@ -550,6 +576,9 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-act="clear"]')){ P=blankP(); render(); }
 });
 $('#send').onclick=send;
+function setSound(on){ soundOn=on; try{localStorage.setItem('nd_sound',on?'1':'0')}catch(e){}
+  $('#bSnd').textContent=on?'🔊':'🔇'; const f=$('#fSnd'); if(f) f.textContent=on?'🔊 צליל':'🔇 מושתק'; if(on) sfx.tick(); }
+$('#bSnd').onclick=()=>setSound(!soundOn); $('#bSnd').textContent=soundOn?'🔊':'🔇';
 $('#bRules').onclick=()=>showRules();
 $('#bMenu').onclick=()=>{ if(busy) return; if(timerOn) paused=true; menu(true); };
 
@@ -591,7 +620,7 @@ function menu(inGame){
     <div class="foot"><a href="classic/">🎮 המשחק הקודם</a> · <a href="#" id="fSnd">${soundOn?'🔊 צליל':'🔇 מושתק'}</a></div>`);
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('sel',x===b));});
   $('#fRnd').onclick=()=>{$('#fSeed').value=rnd4()};
-  $('#fSnd').onclick=e=>{e.preventDefault();soundOn=!soundOn;e.target.textContent=soundOn?'🔊 צליל':'🔇 מושתק';};
+  $('#fSnd').onclick=e=>{e.preventDefault();setSound(!soundOn);};
   $('#fRules').onclick=showRules; $('#fLb').onclick=()=>showLb();
   if($('#fRes')) $('#fRes').onclick=()=>{closeOv();paused=false;};
   $('#fGo').onclick=()=>{
