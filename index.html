@@ -408,7 +408,7 @@ function validate(p){
   if(p.n>minN(p)) return {at:'router',short:'חלוקה מיותרת',msg:'יותר חלקים מהנדרש – מחלקים למספר המינימלי',rule:'1.3'};
   if(p.type==='dns'){
     const site=RD.movies.some(m=>m.site===p.dom)||p.dom===RD.decoyS;
-    if(site&&!enc&&d.kind==='dns') return {at:'isp',short:`ראיתי שחיפשת ${p.dom}!`,msg:`דליפת DNS! ספק האינטרנט ראה שחיפשת ${p.dom}`,rule:'2.4'};
+    if(site&&!enc&&d.kind==='dns') return {at:'hack',short:`ראיתי שחיפשת ${p.dom}!`,msg:`דליפת DNS! ההאקר ב‑WiFi ראה שחיפשת ${p.dom}`,rule:'2.4'};
     if(d.kind==='vpn') return {at:'dest',short:'אני לא שרת DNS',msg:'שרת VPN בוחרים בשדה ההצפנה – לא כיעד',rule:'5.1'};
     if(d.kind!=='dns') return {at:'dest',short:'לא שרת DNS',msg:'שאילתת DNS שולחים לשרת ה‑DNS',rule:'2.1'};
     if(p.dom===RD.decoyG||p.dom===RD.decoyS) return {at:'dest',short:'⚠️ אתר מתחזה',msg:`${p.dom} הוא אתר מתחזה!`,rule:'2.2'};
@@ -445,8 +445,8 @@ function missing(p){
 /* ================= NETWORK ANIMATION ================= */
 let SPD=1;
 const wait=ms=>new Promise(r=>setTimeout(r,ms*SPD));
-const NP={pc:{x:50,y:88},router:{x:50,y:70},isp:{x:50,y:52},vpn:{x:50,y:33},dest:{x:50,y:12},by:{x:16,y:33}};
-const NL={pc:{x:89,y:45},router:{x:70,y:45},isp:{x:50,y:45},vpn:{x:31,y:45},dest:{x:11,y:45},by:{x:31,y:82}};
+const NP={pc:{x:50,y:88},hack:{x:50,y:70},router:{x:50,y:52},vpn:{x:50,y:33},dest:{x:50,y:12},by:{x:16,y:33}};
+const NL={pc:{x:89,y:45},hack:{x:70,y:45},router:{x:50,y:45},vpn:{x:31,y:45},dest:{x:11,y:45},by:{x:31,y:82}};
 let NODE=NP, portrait=true;
 function place(el,p){el.style.left=p.x+'%';el.style.top=p.y+'%';}
 async function fly(els,pts,ms,stag=110){
@@ -472,10 +472,10 @@ function buildStage(p){
   const st=$('#stg'); portrait=st.clientHeight>=st.clientWidth*0.9; NODE=portrait?NP:NL;
   const d=knownBy(p.dst), enc=p.vpn!=='none', s=enc&&srv(p.vpn);
   const destIcon=d.kind==='dns'?'🏢':d.kind==='vpn'?'🛡️':d.id==='google.com'?'🔎':'🎬';
-  const nodes=[['pc','💻','המחשב',RD.pcIP],['router','📡','ראוטר',RD.pub],['isp','👁️','ספק האינטרנט',''],
+  const nodes=[['pc','💻','המחשב',RD.pcIP],['hack','🕵️','האקר ב‑WiFi',''],['router','📡','ראוטר',RD.pub],
     ['vpn','🛡️',enc?`VPN ${C[s.c].f}`:'VPN',enc?s.ip:''],['dest',destIcon,d.kind==='dns'?'שרת DNS':d.label.replace(/^שרת /,''),d.ip]];
   const L=(a,b,c='')=>`<path class="ln ${c}" d="M${NODE[a].x} ${NODE[a].y} L${NODE[b].x} ${NODE[b].y}"/>`;
-  const svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="none">${L('pc','router')}${L('router','isp')}${enc?L('isp','vpn','tun')+L('vpn','dest'):`<path class="ln by" d="M${NODE.isp.x} ${NODE.isp.y} L${NODE.by.x} ${NODE.by.y} L${NODE.dest.x} ${NODE.dest.y}"/>`}</svg>`;
+  const svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="none">${L('pc','hack')}${L('hack','router')}${enc?L('router','vpn','tun')+L('vpn','dest'):`<path class="ln by" d="M${NODE.router.x} ${NODE.router.y} L${NODE.by.x} ${NODE.by.y} L${NODE.dest.x} ${NODE.dest.y}"/>`}</svg>`;
   $('#stg').innerHTML=svg+nodes.map(([id,ic,lb,ip])=>`<div class="nn ${id==='vpn'?(enc?'vpn':'dim'):''}" data-n="${id}" style="left:${NODE[id].x}%;top:${NODE[id].y}%"><b>${ic}</b><span>${lb}</span>${ip?`<small>${ip}</small>`:''}</div>`).join('');
 }
 function peek(p){ return p.type==='dns'?`DNS: ${p.dom}?`:`${p.method} ${p.host}${p.path}`; }
@@ -492,25 +492,25 @@ async function runAnim(p,err){
   cap(`💻 ${n>1?`${n} פקטות`:'פקטה'} ${enc?'מוצפנת 🔒 ':''}יוצאת מהמחשב`); sfx.whoosh();
   bubble('pc',`מקור: <code>${RD.pcIP}</code>`);
   await wait(450);
-  await fly(pk,[N.pc,N.router],550);
+  await fly(pk,[N.pc,N.hack],500);
+  if(enc){ nodeCls('hack','good'); bubble('hack','🕵️ 🔒 ‎#x9$%&@!… לא מבין כלום','good'); cap('🕵️ ההאקר ב‑WiFi של בית הקפה רואה רק ג׳יבריש מוצפן שנשלח לשרת VPN'); }
+  else if(err&&err.at==='hack'){ nodeCls('hack','bad'); bubble('hack',`🕵️ ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad(); await wait(2100); return endAnim(); }
+  else { bubble('hack',`🕵️ רואה הכל: <code>${peek(p)}</code>`); cap('🕵️ בלי הצפנה – ההאקר ב‑WiFi של בית הקפה רואה את כל התוכן'); }
+  await wait(850);
+  await fly(pk,[N.hack,N.router],500);
   if(err&&err.at==='router'){
     nodeCls('router','bad'); bubble('router',`💥 ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad();
     pk.forEach(e=>e.classList.add('boom')); await wait(1900); return endAnim();
   }
   nodeCls('router','good'); bubble('router',`NAT: <code>${RD.pcIP}</code> ← <code>${RD.pub}</code>`);
   cap('📡 הראוטר מחליף כתובת פרטית בציבורית (NAT) ורושם בטבלה'); await wait(800);
-  await fly(pk,[N.router,N.isp],500);
-  if(enc){ nodeCls('isp','good'); bubble('isp','👁️ 🔒 ‎#x9$%&@!… לא מבין כלום','good'); cap('👁️ ספק האינטרנט רואה רק ג׳יבריש מוצפן שנשלח לשרת VPN'); }
-  else if(err&&err.at==='isp'){ nodeCls('isp','bad'); bubble('isp',`👁️ ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad(); await wait(2100); return endAnim(); }
-  else { bubble('isp',`👁️ רואה הכל: <code>${peek(p)}</code>`); cap('👁️ בלי הצפנה – ספק האינטרנט רואה את כל התוכן'); }
-  await wait(850);
   if(enc){
-    await fly(pk,[N.isp,N.vpn],500);
+    await fly(pk,[N.router,N.vpn],500);
     nodeCls('vpn','good'); pk.forEach(e=>{e.className='fly plain'; setTxt(e,ic);});
     bubble('vpn',`🔓 פותח את המעטפה ומפענח · שולח בשמו מ‑<code>${s.ip}</code> ${C[s.c].f}`,'good');
     cap(`🛡️ שרת ה‑VPN ב${C[s.c].n} מפענח את הפקטות ושולח אותן הלאה – בשמו`); sfx.ok(); await wait(1100);
     await fly(pk,[N.vpn,N.dest],500);
-  } else await fly(pk,[N.isp,N.by,N.dest],700);
+  } else await fly(pk,[N.router,N.by,N.dest],700);
   if(err){
     nodeCls('dest','bad'); bubble('dest',`❌ ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad();
     pk.forEach(e=>e.classList.add('boom')); await wait(2000); return endAnim();
@@ -527,11 +527,12 @@ async function runAnim(p,err){
     await fly(rsp,[N.dest,N.vpn],500,80);
     rsp.forEach(e=>{e.className='fly enc'; e.dataset.t=e.querySelector('span').textContent; setTxt(e,'🔒');});
     bubble('vpn','🔒 מצפין את התשובה ושולח אליך','good'); cap('🛡️ שרת ה‑VPN מצפין את התשובה חזרה'); sfx.ok(); await wait(900);
-    await fly(rsp,[N.vpn,N.isp],500,80); bubble('isp','👁️ 🔒 שוב ג׳יבריש','good');
-  } else await fly(rsp,[N.dest,N.by,N.isp],650,80);
-  await fly(rsp,[N.isp,N.router],450,80);
+    await fly(rsp,[N.vpn,N.router],500,80);
+  } else await fly(rsp,[N.dest,N.by,N.router],650,80);
   bubble('router',`NAT: <code>${RD.pub}</code> ← <code>${RD.pcIP}</code>`); cap('📡 הראוטר בודק בטבלת ה‑NAT ומחזיר למחשב הנכון'); await wait(600);
-  await fly(rsp,[N.router,N.pc],450,80);
+  await fly(rsp,[N.router,N.hack],450,80);
+  if(enc) bubble('hack','🕵️ 🔒 שוב ג׳יבריש','good'); else bubble('hack','🕵️ רואה גם את התשובה');
+  await fly(rsp,[N.hack,N.pc],450,80);
   nodeCls('pc','good');
   if(enc){ rsp.forEach(e=>{e.className='fly resp'; setTxt(e,e.dataset.t);}); bubble('pc','🔓 פוענח במחשב','good'); cap('💻 המחשב מפענח את התשובה'); sfx.ok(); await wait(700); }
   if(isWatch){
@@ -699,7 +700,7 @@ function win(){
     <div class="stats"><div><b>${S.elapsed.toFixed(1)}</b><small>שניות</small></div><div><b>${S.mistakes}</b><small>טעויות</small></div><div><b style="color:var(--am)">${sc.toFixed(1)}</b><small>ציון</small></div></div>
     <p style="text-align:center;margin-top:10px"><b>${S.auto?'🤖 נפתר ב‑Autoplay':grade}</b>${S.auto?'<br><span style="color:var(--dim);font-size:13px">עכשיו נסה לבד – אותו סבב 🔁</span>':mode==='train'?'<br><span style="color:var(--dim);font-size:13px">מצב אימון – לא נכנס לטבלה</span>':''}</p>
     ${same.length?`<div class="sub">🏆 סבב #${seed}</div>${lbTable(same)}`:''}
-    <div class="cg">🛡️ כל המנהרה הזו – הצפנה, עטיפה, החלפת מדינה והסתרה מספק האינטרנט – היא בדיוק מה ש‑<b>${BRAND.vpn}</b> עושה בשבילך, אוטומטית, בלחיצה אחת.</div>
+    <div class="cg">🛡️ כל המנהרה הזו – הצפנה, עטיפה, החלפת מדינה והסתרה מהאקרים ברשת – היא בדיוק מה ש‑<b>${BRAND.vpn}</b> עושה בשבילך, אוטומטית, בלחיצה אחת.</div>
     <div class="btns"><button class="act" id="wAgain">🔁 אותו סבב שוב</button><button class="sec" id="wNew">🎲 סבב חדש</button><button class="sec" id="wLb">🏆 טבלת שיאים</button></div>`);
   $('#wAgain').onclick=()=>{ closeOv(); newRound(seed); countdown(); };
   $('#wNew').onclick=()=>menu(true); $('#wLb').onclick=showLb;
