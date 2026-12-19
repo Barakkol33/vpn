@@ -31,7 +31,7 @@
 **קוד סבב:** אותו קוד + אותן הגדרות = אותו סבב בדיוק. **צליל:** כבוי כברירת מחדל (🔇).
 
 ## לסרטון
-- `slides.html` – מצגת: IP · HTTP · VPN · DNS · MTU, ובשקף האחרון כל המסלול באנימציה. חיצים / רווח / קליק, F למסך מלא.
+- `presentation/` – מצגת (https://barakkol33.github.io/vpn/presentation/): IP · HTTP · VPN · DNS · MTU, ובשקף האחרון כל המסלול באנימציה. חיצים / רווח / קליק, F למסך מלא.
 - `animation.html` – אנימציה: Enter על google.com ← DNS ← HTTP ← IP ← NAT ← google, ואז אותו דבר עם VPN.
   רווח = הפעל/עצור · S = מצב שלבים (← לשלב הבא) · [ ] = מהירות · 1/2/3 = הכל / בלי VPN / רק VPN · H = הסתר שליטה · F = מסך מלא.
 
@@ -39,5 +39,5 @@
 - `index.html` – המשחק
 - `rules.js` – ספר החוקים (משותף למשחק ולדף הקורא)
 - `manual.html` – ספר החוקים בדף נפרד (מקבל את ההגדרות מהקישור במשחק)
-- `slides.html`, `animation.html` – לסרטון
+- `presentation/index.html`, `animation.html` – לסרטון
 - `classic/` – המשחק הקודם (משימת הסטרימינג)

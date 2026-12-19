@@ -897,7 +897,7 @@ function menu(inGame){
       <div class="seg">${ASPD.map(v=>`<button class="chip ${SET.aspd===v?'sel':''}" data-aspd="${v}">${aspdLbl(v)}<small>מהירות Autoplay</small></button>`).join('')}</div>
       <button class="sec" id="fLb">🏆 טבלת שיאים</button>
     </div>
-    <div class="foot"><a href="classic/">🎮 המשחק הקודם</a> · <a href="#" id="fSnd">${soundOn?'🔊 צליל':'🔇 מושתק'}</a></div>`);
+    <div class="foot"><a href="presentation/" target="_blank">🎞️ מצגת</a> · <a href="animation.html" target="_blank">🎬 אנימציה</a> · <a href="classic/">🎮 המשחק הקודם</a> · <a href="#" id="fSnd">${soundOn?'🔊 צליל':'🔇 מושתק'}</a></div>`);
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{SET.mode=b.dataset.mode;saveSet();document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('sel',x===b));});
   document.querySelectorAll('[data-aspd]').forEach(b=>b.onclick=()=>{SET.aspd=+b.dataset.aspd;saveSet();document.querySelectorAll('[data-aspd]').forEach(x=>x.classList.toggle('sel',x===b));});
   document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set;SET[k]=!SET[k];saveSet();b.classList.toggle('sel',SET[k]);});
