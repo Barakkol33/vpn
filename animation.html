@@ -111,7 +111,9 @@ if(!NAT) IP.pc=IP.pub; /* בלי NAT – למחשב יש כתובת ציבורי
 document.getElementById('pcIP').textContent=IP.pc;
 const N={bench:{x:1520,y:725},router:{x:1060,y:725},isp:{x:810,y:725},dns:{x:430,y:360},google:{x:250,y:725},vpn:{x:530,y:955}};
 const SEGS={'bench-router':[[1200,725],[1060,725]],'router-isp':[[1060,725],[810,725]],'isp-dns':[[810,725],[430,360]],'isp-google':[[810,725],[250,725]],'isp-vpn':[[810,725],[530,955]],'vpn-google':[[530,955],[250,725]]};
-const NODES=[['router','📡',NAT?'ראוטר (NAT)':'ראוטר',NAT?IP.pub:''],['isp','👀','ספק האינטרנט',''],['dns','📖','שרת DNS',IP.dns],['google','🔎','google.com',IP.g],['vpn','🛡️','שרת VPN בארה״ב',IP.vpn]];
+/* בלי NAT אין מה להראות בראוטר – המחשב מחובר ישר לספק האינטרנט */
+if(!NAT){ delete SEGS['bench-router']; delete SEGS['router-isp']; SEGS['bench-isp']=[[1200,725],[810,725]]; }
+const NODES=[...(NAT?[['router','📡','ראוטר (NAT)',IP.pub]]:[]),['isp','👀','ספק האינטרנט',''],['dns','📖','שרת DNS',IP.dns],['google','🔎','google.com',IP.g],['vpn','🛡️','שרת VPN בארה״ב',IP.vpn]];
 
 /* ===== מנוע זמן: כל אנימציה נעצרת, מאיצה ומאטה יחד ===== */
 const $=s=>document.querySelector(s), stage=$('#stage');
@@ -175,6 +177,7 @@ async function unwrapTo(w,target){
 }
 async function flash(el,txt){ el.textContent=txt; await anim(el,[{background:'#FFC531',color:'#0A0F1A',transform:'scale(1.25)'},{background:'rgba(0,0,0,0)',color:'#E8EEFC',transform:'scale(1)'}],{duration:900}); }
 async function fly(w,path,ms=650){
+  if(!NAT) path=path.map(n=>n==='router'?'isp':n).filter((n,i,a)=>!i||n!==a[i-1]);
   for(let i=1;i<path.length;i++){ const a=N[path[i-1]],b=N[path[i]], s=seg(path[i-1],path[i]); s&&s.classList.add('hot'); stage.querySelector(`.bub[data-n="${path[i-1]}"]`)?.remove();
     await anim(w,[{left:a.x+'px',top:a.y+'px'},{left:b.x+'px',top:b.y+'px'}],{duration:ms}); s&&s.classList.remove('hot'); }
 }
@@ -206,7 +209,7 @@ function partPlain(){
   step(part,'הדפדפן צריך לדעת: מה ה‑IP של google.com?',async()=>{ await hiHost(); await setCache('<code>google.com</code> → ❓'); });
   step(part,'בונים שאילתת DNS',async()=>{ P=packet(B.x,B.y+20,dnsQ('google.com')); await pop(P); });
   step(part,'עוטפים אותה בפקטת IP: מאיפה ולאן',async()=>{ await wrap(P,layer('ip',ipHead(IP.pc,IP.dns,'שרת DNS'))); });
-  step(part,NAT?'הפקטה יוצאת – הראוטר מחליף את הכתובת הפרטית בציבורית (NAT)':'הפקטה יוצאת דרך הראוטר',async()=>{
+  step(part,NAT?'הפקטה יוצאת – הראוטר מחליף את הכתובת הפרטית בציבורית (NAT)':'הפקטה יוצאת מהמחשב',async()=>{
     await scaleTo(P,1,.5); await fly(P,['bench','router']); hot('router');
     if(NAT){ bubble('router',`NAT: <code>${IP.pc}</code> ← <code>${IP.pub}</code>`); await flash(P.querySelector('.src'),IP.pub); } else await wait(400); hot('router',false); });
   step(part,'דרך ספק האינטרנט – אל שרת ה‑DNS',async()=>{
@@ -218,7 +221,7 @@ function partPlain(){
     await fly(P,['router','bench']); await scaleTo(P,.5,1); await setCache(`<code>google.com</code> = <code>${IP.g}</code>`); await wait(600); await gone(P); });
   step(part,'עכשיו בונים בקשת HTTP: "תביא לי את הדף"',async()=>{ clearBubbles(); P=packet(B.x,B.y+20,httpReq()); await pop(P); });
   step(part,'ועוטפים בפקטת IP – הפעם אל google',async()=>{ await wrap(P,layer('ip',ipHead(IP.pc,IP.g,'google.com'))); });
-  step(part,'נשלחת: ראוטר ← ספק האינטרנט ← google',async()=>{
+  step(part,NAT?'נשלחת: ראוטר ← ספק האינטרנט ← google':'נשלחת: ספק האינטרנט ← google',async()=>{
     await scaleTo(P,1,.5); await fly(P,['bench','router']); await natOut(P.querySelector('.src'));
     await fly(P,['router','isp']); bubble('isp','👀 רואה: <code>GET /</code> אל google.com','bad'); await wait(1000);
     await fly(P,['isp','google']); hot('google'); bubble('google',`בקשה מ‑<code>${IP.pub}</code> (ישראל)`); await gone(P); });
@@ -241,7 +244,7 @@ function partVpn(){
   step(part,'ועכשיו – אותו דבר, עם VPN מחובר',async()=>{
     clearBubbles(); $('#page').innerHTML='<div class="blank">דף ריק</div>'; $('#urlText').textContent='google.com';
     $('#vpnBadge').classList.remove('hidden'); await anim($('#vpnBadge'),[{opacity:0},{opacity:1}],{duration:500});
-    const v=$('#n-vpn'); v.classList.remove('dim'); v.classList.add('vpn'); ['bench-router','router-isp','isp-vpn'].forEach(s=>$('#s-'+s).classList.add('tun'));
+    const v=$('#n-vpn'); v.classList.remove('dim'); v.classList.add('vpn'); ['bench-router','router-isp','bench-isp','isp-vpn'].forEach(s=>$('#s-'+s)?.classList.add('tun'));
     await setCache(`<code>google.com</code> = <code>${IP.g}</code>`); await wait(500); });
   step(part,'Enter – את ה‑IP כבר יש בזיכרון, אז ישר בונים HTTP ו‑IP',async()=>{
     await pressEnter(); blankPage(); P=packet(B.x,B.y+30,httpReq(),.8); await pop(P,.8); await wrap(P,layer('ip',ipHead(IP.pc,IP.g,'google.com'))); P.firstChild.classList.add('orig'); });
