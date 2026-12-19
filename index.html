@@ -173,6 +173,17 @@ table.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
 .chip.auto{animation:apulse .9s ease-in-out infinite;border-color:var(--am)}
 @keyframes apulse{50%{box-shadow:0 0 0 4px #ffc53166,0 0 18px #ffc531aa}}
 #bAuto.on{background:var(--am);color:#000;border-color:var(--am)}
+#saw{padding:0 12px 14px;display:flex;flex-direction:column;gap:5px}
+#saw:empty{display:none}
+.sw-h{font-size:13px;font-weight:800;margin:2px}
+.sw{display:flex;gap:10px;align-items:flex-start;background:#0a1020;border:1px solid #1f2b45;border-right:4px solid;border-radius:9px;padding:6px 9px;font-size:13px;line-height:1.45}
+.sw span:first-child{flex:none;width:112px;font-weight:700}
+.sw small{color:var(--dim)}
+.sw.ok{border-right-color:var(--ok)}.sw.bad{border-right-color:var(--pk)}.sw.mid{border-right-color:var(--am)}
+.sw-n{font-size:12.5px;color:var(--dim);padding:2px 4px}
+.tgl{display:flex;flex-wrap:wrap;gap:6px}.tgl .chip{flex:1 1 45%}
+.ar small.tag{color:var(--am);font-size:11px}
+.bub small{color:var(--dim)}
 .hidden{display:none!important}
 @media (max-width:420px){#timer{font-size:20px;min-width:80px}#send{padding:0 16px;font-size:16px}}
 </style>
@@ -185,7 +196,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
     <div style="flex:1"></div>
     <button class="ibtn" id="bAuto" title="Autoplay – פותר את הסבב ומראה מה לעשות">🤖</button>
     <button class="ibtn" id="bSnd" title="צליל">🔇</button>
-    <button class="ibtn" id="bRules" title="ספר החוקים">📖</button>
+    <button class="ibtn" id="bRules" title="איך זה עובד">📘</button>
     <button class="ibtn" id="bMenu" title="תפריט">☰</button>
   </div>
   <div class="row"><div id="mission"></div></div>
@@ -199,7 +210,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
     <div class="meter" id="meter"></div>
     <button id="send">🚀 שלח</button>
   </div></section>
-  <section id="net" class="hidden"><div class="stg" id="stg"></div><div id="cap"></div></section>
+  <section id="net" class="hidden"><div class="stg" id="stg"></div><div id="cap"></div><div id="saw"></div></section>
   <section class="card"><h2>📜 יומן שליחות</h2><div class="log" id="log"></div></section>
 </main>
 <div id="toast"></div>
@@ -210,7 +221,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
 <script>
 /* ================= CONFIG ================= */
 const BRAND={vpn:'CyberGhost VPN',hero:'דני'};
-const PENALTY=10, TUN=80, SZ={dns:70,search:420,login:380};
+const PENALTY=10, TUN=80, SZ={dns:70,search:420,login:380}, MAXMIS=3;
 const GENRES=[
  {he:'אימה',en:'horror',e:'🧟',bg:'linear-gradient(160deg,#3b0a1a,#0b0b12)',titles:['הבית בסוף הרחוב','לילה בלי חשמל','הצל במרתף']},
  {he:'קומדיה',en:'comedy',e:'😂',bg:'linear-gradient(160deg,#5a3b00,#1a1020)',titles:['דוד שלי מהחלל','חתונה בלי חתן','המלצר שזכה בלוטו']},
@@ -223,6 +234,13 @@ const GENRES=[
 const C={US:{f:'🇺🇸',n:'ארה״ב'},UK:{f:'🇬🇧',n:'בריטניה'},JP:{f:'🇯🇵',n:'יפן'},DE:{f:'🇩🇪',n:'גרמניה'}};
 const VPN_ZONE='minhara-vpn.net'; // שמות שרתי ה-VPN: us.<zone>, de.<zone> ...
 const SITES=['seretflix.com','kolnoa.tv','popcorn.net','moviebox.io','cinemania.co','bingeit.tv'];
+
+/* הגדרות – נשמרות בדפדפן. אותו קוד סבב + אותן הגדרות = אותו סבב */
+const SET_DEF={mode:'understand',mtu:false,twists:true,https:true,saw:true,hints:false};
+let SET={...SET_DEF}; try{Object.assign(SET,JSON.parse(localStorage.getItem('nd_set')||'{}'))}catch(e){}
+if(!['understand','defuse'].includes(SET.mode)) SET.mode='understand';
+const saveSet=()=>{try{localStorage.setItem('nd_set',JSON.stringify(SET))}catch(e){}};
+const defuse=()=>SET.mode==='defuse';
 
 /* ================= RNG ================= */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -244,7 +262,7 @@ function genRound(sd){
   const ratings=[...rs].map(x=>x/10), idl=[...ids];
   const movies=[0,1,2].map(i=>({title:titles[i],rating:ratings[i],country:ctr[i],site:sites[i],id:idl[i],ip:pubIP()}));
   const best=movies.reduce((a,b)=>b.rating>a.rating?b:a);
-  const servers=Object.keys(C).map(c=>({c,ip:pubIP(),dom:`${c.toLowerCase()}.${VPN_ZONE}`}));
+  const servers=Object.keys(C).map(c=>({k:c.toLowerCase(),c,ip:pubIP(),dom:`${c.toLowerCase()}.${VPN_ZONE}`}));
   const mtu=rp([500,1000,1500]), k=ri(2,5);
   const total=mtu*(k-1)+ri(1,mtu/10-1)*10, watchSize=total-TUN;
   const google=`142.250.${ri(1,250)}.${ri(1,250)}`, ispDNS=`80.179.${ri(1,250)}.${ri(1,250)}`;
@@ -255,30 +273,52 @@ function genRound(sd){
   const [nm,tld]=best.site.split('.'); const decoyS=rp([`${nm}-hd.${tld}`,`${nm}${nm.slice(-1)}.${tld}`]);
   const domains1=shuffle(['google.com',decoyG,...servers.map(s=>s.dom)]), domains2=shuffle([...sites,decoyS]);
   const paths=shuffle([...[g,...others].map(x=>({v:'/search?q='+x.en,kind:'search',g:x})),{v:'/login',kind:'login'},...movies.map(m=>({v:'/watch?id='+m.id,kind:'watch',m}))]);
+  // אחרי כל השאר – כך שהסבב הבסיסי זהה עם ובלי הפתעות
+  const loc=rp(['cafe','home']);
+  const twist=SET.twists?rp(['block','ping']):null;
+  let goodSrv=best.country.toLowerCase();
+  if(twist){
+    const c=best.country, lc=c.toLowerCase(), a=servers.find(s=>s.c===c);
+    const b2={k:lc+'2',c,ip:pubIP(),dom:`${lc}2.${VPN_ZONE}`};
+    servers.splice(servers.indexOf(a)+1,0,b2);
+    domains1.splice(ri(0,domains1.length),0,b2.dom);
+    const good=RNG()<.5?a:b2; goodSrv=good.k;
+    if(twist==='ping') servers.forEach(s=>s.ping=s.c!==c?ri(60,240):s===good?ri(18,45):ri(190,320));
+    else servers.forEach(s=>s.stream=s===good||(s.c!==c&&RNG()<.5));
+  }
   RNG=Math.random;
-  return {g,movies,best,servers,mtu,k,total,watchSize,google,ispDNS,pcIP,pub,respN,order,decoyG,decoyS,domains1,domains2,paths};
+  return {g,movies,best,servers,mtu,k,total,watchSize,google,ispDNS,pcIP,pub,respN,order,decoyG,decoyS,domains1,domains2,paths,loc,twist,goodSrv};
 }
 
 /* ================= STATE ================= */
-let RD,S,P,mode='race',seed=0,timerOn=false,paused=false,lastTs=0,soundOn=false,AC,busy=false;
+let RD,S,P,seed=0,timerOn=false,paused=false,lastTs=0,soundOn=false,AC,busy=false;
 let playerName=''; try{playerName=localStorage.getItem('nd_name')||''}catch(e){}
 try{soundOn=localStorage.getItem('nd_sound')==='1'}catch(e){}
 const blankP=()=>({type:null,dom:null,method:null,host:null,path:null,dst:null,vpn:'none',n:1});
-const srv=c=>RD.servers.find(s=>s.c===c);
+const srv=k=>RD.servers.find(s=>s.k===k);
 const knownBy=id=>S.known.find(k=>k.id===id);
 const pathObj=v=>RD.paths.find(p=>p.v===v);
 const srvByDom=d=>RD.servers.find(s=>s.dom===d);
 const hasIP=k=>!!k.ip;
-const srvKnown=c=>hasIP(knownBy('vpn-'+c));
+const srvKnown=k=>hasIP(knownBy('vpn-'+k));
+const srvTag=s=>s.ping?`📶 ${s.ping}ms`:s.stream?'🎬 לסטרימינג':'';
+const srvName=s=>`${C[s.c].f}${s.k.endsWith('2')?'²':''}`;
 function dnsIP(d){ const s=srvByDom(d); return d==='google.com'?RD.google:s?s.ip:RD.best.ip; }
+function spy(){ return RD.loc==='cafe'?{ic:'🕵️',name:'האקר ב‑WiFi',who:'ההאקר ב‑WiFi של בית הקפה'}:{ic:'🏢',name:'ספק האינטרנט',who:'ספק האינטרנט'}; }
+/* מה רואה מי שמסתכל על הפקטה (בלי מנהרה): DNS גלוי; HTTP – עם HTTPS רק שם האתר */
+function view(p){
+  if(p.type==='dns') return `<code>DNS: ${p.dom}?</code>`;
+  return SET.https?`<code>${p.host}</code> 🔒 <small>(HTTPS: רק שם האתר, לא הדף)</small>`:`<code>${p.method} ${p.host}${p.path}</code>`;
+}
 
 function newRound(sd){
   seed=sd; RD=genRound(sd);
-  S={known:[{id:'ispdns',icon:'🏢',label:'שרת DNS (ספק האינטרנט)',ip:RD.ispDNS,kind:'dns'},
-    ...RD.servers.map(s=>({id:'vpn-'+s.c,icon:'🛡️',label:`שרת VPN ${C[s.c].f} ${C[s.c].n}`,ip:null,kind:'vpn',dom:s.dom}))],
+  S={known:[{id:'ispdns',icon:'📖',label:'שרת DNS (ספק האינטרנט)',ip:RD.ispDNS,kind:'dns'},
+    ...RD.servers.map(s=>({id:'vpn-'+s.k,icon:'🛡️',label:`שרת VPN ${srvName(s)} ${C[s.c].n}`,tag:srvTag(s),ip:null,kind:'vpn',dom:s.dom}))],
     search:false,done:false,mistakes:0,elapsed:0,log:[],fresh:null};
   P=blankP(); timerOn=false; paused=false; updTimer(); render();
-  $('#net').classList.add('hidden');
+  $('#net').classList.add('hidden'); $('#saw').innerHTML='';
+  $('#bRules').classList.toggle('hidden',defuse());
 }
 
 /* ================= SOUND ================= */
@@ -303,15 +343,16 @@ function chips(group,opts){
 }
 const domainList=()=>[...RD.domains1,...(S.search?RD.domains2:[])];
 function renderKnown(){
-  const rows=S.known.map(k=>`<div class="ar ${S.fresh===k.id?'new':''}">${k.icon}<span>${k.label}${k.kind==='vpn'?`<br><code style="color:var(--dim);font-size:11px">${k.dom}</code>`:''}</span><code style="${k.ip?'':'color:var(--dim)'}">${k.ip||'❓ IP לא ידוע'}</code></div>`).join('');
+  const rows=S.known.map(k=>`<div class="ar ${S.fresh===k.id?'new':''}">${k.icon}<span>${k.label}${k.tag?` <small class="tag">${k.tag}</small>`:''}${k.kind==='vpn'?`<br><code style="color:var(--dim);font-size:11px">${k.dom}</code>`:''}</span><code style="${k.ip?'':'color:var(--dim)'}">${k.ip||'❓ IP לא ידוע'}</code></div>`).join('');
   let res='';
-  if(S.search) res=`<div class="sub">🔍 תוצאות חיפוש: ${RD.g.he} (${RD.g.en}) · הדגל = המדינה שבה הסרט זמין (לא הסיומת של האתר)</div>`+RD.movies.map(m=>`<div class="res"><span class="rt">⭐${m.rating}</span><div><b>${m.title}</b><small><code>${m.site}</code> · id <code>${m.id}</code></small></div><span class="fl" title="${C[m.country].n}">${C[m.country].f}<small>זמין רק ב${C[m.country].n}</small></span></div>`).join('');
+  const blk=RD.twist==='block'?' · <span style="color:var(--am)">⚠️ חוסם VPN – רק 🎬</span>':'';
+  if(S.search) res=`<div class="sub">🔍 תוצאות חיפוש: ${RD.g.he} (${RD.g.en}) · הדגל = המדינה שבה הסרט זמין (לא הסיומת של האתר)</div>`+RD.movies.map(m=>`<div class="res"><span class="rt">⭐${m.rating}</span><div><b>${m.title}</b><small><code>${m.site}</code> · id <code>${m.id}</code>${blk}</small></div><span class="fl" title="${C[m.country].n}">${C[m.country].f}<small>זמין רק ב${C[m.country].n}</small></span></div>`).join('');
   $('#known').innerHTML=`<h2>📇 פנקס כתובות <small>היעדים שאפשר לשלוח אליהם</small></h2><div class="addr">${rows}</div>${res}`;
 }
 function contentLayer(){
   if(!P.type) return `<div class="lay empty"><div class="lh"><em>— בחר תוכן: שאילתת DNS או בקשת HTTP —</em></div></div>`;
-  if(P.type==='dns') return `<div class="lay dns"><div class="lh"><span class="tg dns">DNS</span> שאילתה · ${SZ.dns} בייט</div><div class="cnt">🔎 מה ה‑IP של <code>${P.dom||'______'}</code>?</div></div>`;
-  return `<div class="lay http"><div class="lh"><span class="tg http">HTTP</span> בקשה · ${fmt(contentSize(P))} בייט</div><div class="cnt"><code>${P.method||'___'} ${P.host||'______'}${P.path||'/___'}</code></div></div>`;
+  if(P.type==='dns') return `<div class="lay dns"><div class="lh"><span class="tg dns">DNS</span> שאילתה${SET.mtu?` · ${SZ.dns} בייט`:''}</div><div class="cnt">🔎 מה ה‑IP של <code>${P.dom||'______'}</code>?</div></div>`;
+  return `<div class="lay http"><div class="lh"><span class="tg http">HTTP${SET.https?'S 🔒':''}</span> בקשה${SET.mtu?` · ${fmt(contentSize(P))} בייט`:''}</div><div class="cnt"><code>${P.method||'___'} ${P.host||'______'}${P.path||'/___'}</code></div></div>`;
 }
 function ipLayer(inner){
   const d=knownBy(P.dst);
@@ -320,7 +361,7 @@ function ipLayer(inner){
 function packetVisual(){
   let v=ipLayer(contentLayer());
   if(P.vpn!=='none'){ const s=srv(P.vpn);
-    v=`<div class="lay tun"><div class="lh"><span class="tg tun">IP חיצונית</span> יעד: <code>${s.ip}</code> 🛡️ VPN ${C[s.c].f} · +${TUN} בייט</div>
+    v=`<div class="lay tun"><div class="lh"><span class="tg tun">IP חיצונית</span> יעד: <code>${s.ip}</code> 🛡️ VPN ${srvName(s)}${SET.mtu?` · +${TUN} בייט`:''}</div>
       <div class="lay enc"><div class="lh"><span class="tg enc">🔒 מוצפן</span> רק שרת ה‑VPN יכול לפתוח</div>${v}</div></div>`; }
   return v;
 }
@@ -336,28 +377,30 @@ function renderWork(){
     <div class="lbl">Host (שם האתר)</div>${chips('host',doms.filter(o=>!srvByDom(o.v)))}
     <div class="lbl">נתיב</div>${chips('path',RD.paths.filter(p=>p.kind!=='watch'||S.search).map(p=>({v:p.v,html:`<code>${p.v}</code>`})))}`;
   const dst=chips('dst',S.known.filter(hasIP).map(k=>({v:k.id,html:`<span>${k.icon} <code>${k.ip}</code></span><small>${k.label}</small>`})));
-  const known=RD.servers.filter(s=>srvKnown(s.c));
-  const enc=chips('vpn',[{v:'none',html:'🔓 בלי הצפנה'},...known.map(s=>({v:s.c,html:`<span>🔒 🛡️ ${C[s.c].f}</span><small>VPN ${C[s.c].n}</small>`}))]);
+  const known=RD.servers.filter(s=>srvKnown(s.k));
+  const enc=chips('vpn',[{v:'none',html:'🔓 בלי הצפנה'},...known.map(s=>({v:s.k,html:`<span>🔒 🛡️ ${srvName(s)}</span><small>VPN ${C[s.c].n}${srvTag(s)?' · '+srvTag(s):''}</small>`}))]);
   const spl=chips('n',[1,2,3,4,5,6].map(n=>({v:n,html:`<code>${n===1?'1 · בלי':n}</code>`})));
   const fs=fragSize(P), ts=totalSize(P);
-  const frags=P.n>1&&P.type?`<div class="frags">${[...Array(P.n)].map((_,i)=>`<span class="frag ${P.vpn!=='none'?'e':''}">${P.vpn!=='none'?'🔒':'IP'} ${i+1}/${P.n} · ${fmt(Math.max(0,Math.min(fs,ts-i*fs)))}B</span>`).join('')}</div>`:'';
+  const frags=SET.mtu&&P.n>1&&P.type?`<div class="frags">${[...Array(P.n)].map((_,i)=>`<span class="frag ${P.vpn!=='none'?'e':''}">${P.vpn!=='none'?'🔒':'IP'} ${i+1}/${P.n} · ${fmt(Math.max(0,Math.min(fs,ts-i*fs)))}B</span>`).join('')}</div>`:'';
   $('#work').innerHTML=`<h2>🛠️ אזור העבודה <small>הפקטה שתצא מהמחשב</small></h2>
     <div class="ptype">${typeLine()}</div>
     ${packetVisual()}${frags}
     <div class="grp" data-g="1"><div class="gt"><span class="n">1</span>תוכן</div>${g1}</div>
     <div class="grp" data-g="2"><div class="gt"><span class="n">2</span>יעד IP <small>מהפנקס</small></div>${dst}</div>
     <div class="grp" data-g="3"><div class="gt"><span class="n">3</span>הצפנה <small>מנהרת VPN</small></div>${enc}${known.length?'':'<div class="lbl">🛡️ עוד אין IP של אף שרת VPN – שלח שאילתת DNS על השם שלו</div>'}</div>
-    <div class="grp" data-g="4"><div class="gt"><span class="n">4</span>חלוקה לחלקים</div>${spl}</div>
+    ${SET.mtu?`<div class="grp" data-g="4"><div class="gt"><span class="n">4</span>חלוקה לחלקים</div>${spl}</div>`:''}
     <button class="clear" data-act="clear">🗑 נקה ופתח פקטה חדשה</button>`;
 }
 function renderMeter(){
+  if(!SET.mtu){ $('#meter').className='meter';
+    $('#meter').innerHTML=`<div class="mt"><span>${!P.type?'':P.vpn!=='none'?`🔒 תצא עטופה ומוצפנת – אל שרת ה‑VPN ${srvName(srv(P.vpn))}`:'🔓 תצא גלויה – כל מי שבדרך יכול לקרוא'}</span></div>`; return; }
   const t=totalSize(P), f=P.type?fragSize(P):0, over=f>RD.mtu;
   $('#meter').className='meter'+(over?' over':'');
   $('#meter').innerHTML=`<div class="mt"><span>📏 ${P.n>1?`כל חלק: <b>${fmt(f)}</b>`:`גודל: <b>${fmt(t)}</b>`} / מקס׳ <b>${fmt(RD.mtu)}</b> בייט</span><span>${over?'⚠️ גדולה מדי':P.type?'✔ עוברת':''}</span></div>
     <div class="bar ${over?'over':''}"><i style="width:${Math.min(100,f/RD.mtu*100)}%"></i></div>`;
 }
 function renderTasks(){
-  const b=RD.best, vpnOk=srvKnown(b.country), siteOk=!!knownBy(b.site);
+  const b=RD.best, vpnOk=srvKnown(RD.goodSrv), siteOk=!!knownBy(b.site);
   const done=[!!knownBy('google.com'),S.search,vpnOk||siteOk,vpnOk,siteOk,S.done];
   const cur=done.indexOf(false);
   const items=window.GAME_RULES.order.map((t,i)=>`<li class="${done[i]?'done':i===cur?'cur':''}"><span class="ck">${done[i]?'✓':i+1}</span><span>${t}</span></li>`).join('');
@@ -367,48 +410,52 @@ function renderLog(){
   $('#log').innerHTML=S.log.length?S.log.map(l=>`<div class="${l.c}">${l.t}</div>`).join(''):'<div><em>עוד לא נשלח כלום</em></div>';
 }
 function render(){
-  $('#mission').innerHTML=`${RD.g.e} ${BRAND.hero} רוצה סרט <b>${RD.g.he}</b> · <code style="color:var(--dim)">#${seed}</code>`;
-  $('#mistN').textContent=S.mistakes;
+  const sp=spy();
+  $('#mission').innerHTML=`${RD.g.e} ${BRAND.hero} רוצה את סרט ה<b>${RD.g.he}</b> הכי טוב · ${RD.loc==='cafe'?'☕ בבית קפה':'🏠 בבית'} – בלי ש${sp.who} ידע איזה אתר · <code style="color:var(--dim)">#${seed}</code>`;
+  $('#mistN').textContent=defuse()?`${S.mistakes}/${MAXMIS}`:S.mistakes;
   renderTasks(); renderKnown(); renderWork(); renderMeter(); renderLog(); updHint();
   S.fresh=null;
 }
 
-/* ================= HINTS (training) ================= */
-function stage(){ const b=RD.best; return !knownBy('google.com')?0:!S.search?1:!srvKnown(b.country)?2:!knownBy(b.site)?3:4; }
+/* ================= HINTS ================= */
+function stage(){ const b=RD.best; return !knownBy('google.com')?0:!S.search?1:!srvKnown(RD.goodSrv)?2:!knownBy(b.site)?3:4; }
 function target(){
-  const b=RD.best;
+  const b=RD.best, g=RD.goodSrv;
   return [
     {type:'dns',dom:'google.com',dst:'ispdns',vpn:'none',n:1},
     {type:'http',method:'GET',host:'google.com',path:'/search?q='+RD.g.en,dst:'google.com',vpn:'none',n:1},
-    {type:'dns',dom:srv(b.country).dom,dst:'ispdns',vpn:'none',n:1},
-    {type:'dns',dom:b.site,dst:'ispdns',vpn:b.country,n:1},
-    {type:'http',method:'GET',host:b.site,path:'/watch?id='+b.id,dst:b.site,vpn:b.country,n:RD.k},
+    {type:'dns',dom:srv(g).dom,dst:'ispdns',vpn:'none',n:1},
+    {type:'dns',dom:b.site,dst:'ispdns',vpn:g,n:1},
+    {type:'http',method:'GET',host:b.site,path:'/watch?id='+b.id,dst:b.site,vpn:g,n:SET.mtu?RD.k:1},
   ][stage()];
 }
 function updHint(){
   const h=$('#hint'); document.querySelectorAll('.grp.next').forEach(e=>e.classList.remove('next'));
-  if((mode!=='train'&&!auto)||S.done){ h.classList.add('hidden'); return; }
+  if((!SET.hints&&!auto)||S.done){ h.classList.add('hidden'); return; }
   const T=target(), cf=C[RD.best.country];
+  const tw=RD.twist==='ping'?' – זה עם הפינג הנמוך':RD.twist==='block'?' – זה שמסומן 🎬':'';
   const F=[['type',1,()=>`תוכן: ${T.type==='dns'?'🔎 שאילתת DNS':'📝 בקשת HTTP'}`,T.type==='dns'?'2.1':'3.1'],
-    ['dom',1,()=>srvByDom(T.dom)?`דומיין: ${T.dom} – שרת ה‑VPN ב${cf.f}`:`דומיין: ${T.dom}`,srvByDom(T.dom)?'5.4':'2.2'],['method',1,()=>'שיטה: GET','3.1'],['host',1,()=>`Host: ${T.host}`,T.host==='google.com'?'3.2':'3.4'],
+    ['dom',1,()=>srvByDom(T.dom)?`דומיין: ${T.dom} – שרת ה‑VPN ב${cf.f}${tw}`:`דומיין: ${T.dom}`,srvByDom(T.dom)?'5.4':'2.2'],['method',1,()=>'שיטה: GET','3.1'],['host',1,()=>`Host: ${T.host}`,T.host==='google.com'?'3.2':'3.4'],
     ['path',1,()=>`נתיב: ${T.path}`,T.host==='google.com'?'3.2':'4.1 · 3.4'],
     ['dst',2,()=>T.dst==='ispdns'?'יעד: שרת ה‑DNS':`יעד: ה‑IP של ${T.dst}`,T.dst==='ispdns'?'2.1':'3.3'],
-    ['vpn',3,()=>T.vpn==='none'?'הצפנה: אפשר בלי':`הצפנה: 🛡️ VPN ${cf.f} – שם הסרט זמין`,T.vpn==='none'?'2.3':(T.type==='dns'?'2.4':'5.2')],
+    ['vpn',3,()=>T.vpn==='none'?'הצפנה: אפשר בלי':`הצפנה: 🛡️ VPN ${cf.f}${tw}`,T.vpn==='none'?'2.3':T.type==='dns'?'2.4':RD.twist==='block'?'5.5':RD.twist==='ping'?'5.6':'5.2'],
     ['n',4,()=>T.n===1?'חלוקה: בלי':`חלוקה: ${fmt(RD.total)} ÷ ${fmt(RD.mtu)} = ${(RD.total/RD.mtu).toFixed(2)} ← ${T.n}`,'1.2']];
   let txt='הכל מוכן – לחץ 🚀 שלח', rid='0.1', grp=null;
   for(const [k,g,t,r] of F){ if(!(k in T)) continue; if(P[k]!==T[k]){ txt=t(); rid=r; grp=g; break; } }
-  h.innerHTML=`<span class="rid">חוק ${rid}</span><span>💡 ${txt}</span>`; h.classList.remove('hidden');
+  h.innerHTML=`${defuse()?`<span class="rid">חוק ${rid}</span>`:''}<span>💡 ${txt}</span>`; h.classList.remove('hidden');
   if(grp) document.querySelector(`.grp[data-g="${grp}"]`)?.classList.add('next');
 }
 
 /* ================= VALIDATION ================= */
 function validate(p){
-  const b=RD.best, d=knownBy(p.dst), enc=p.vpn!=='none';
-  if(fragSize(p)>RD.mtu) return {at:'router',short:'גדולה מה‑MTU',msg:`הפקטה (${fmt(fragSize(p))} בייט) גדולה מה‑MTU (${fmt(RD.mtu)}) – צריך לחלק`,rule:'1.1'};
-  if(p.n>minN(p)) return {at:'router',short:'חלוקה מיותרת',msg:'יותר חלקים מהנדרש – מחלקים למספר המינימלי',rule:'1.3'};
+  const b=RD.best, d=knownBy(p.dst), enc=p.vpn!=='none', sp=spy();
+  if(SET.mtu){
+    if(fragSize(p)>RD.mtu) return {at:'router',short:'גדולה מה‑MTU',msg:`הפקטה (${fmt(fragSize(p))} בייט) גדולה מה‑MTU (${fmt(RD.mtu)}) – צריך לחלק`,rule:'1.1'};
+    if(p.n>minN(p)) return {at:'router',short:'חלוקה מיותרת',msg:'יותר חלקים מהנדרש – מחלקים למספר המינימלי',rule:'1.3'};
+  }
   if(p.type==='dns'){
     const site=RD.movies.some(m=>m.site===p.dom)||p.dom===RD.decoyS;
-    if(site&&!enc&&d.kind==='dns') return {at:'hack',short:`ראיתי שחיפשת ${p.dom}!`,msg:`דליפת DNS! ההאקר ב‑WiFi ראה שחיפשת ${p.dom}`,rule:'2.4'};
+    if(site&&!enc&&d.kind==='dns') return {at:'hack',short:`ראיתי שחיפשת ${p.dom}!`,msg:`דליפת DNS! ${sp.who} ראה שחיפשת ${p.dom}`,rule:'2.4'};
     if(d.kind==='vpn') return {at:'dest',short:'אני לא שרת DNS',msg:'שרת VPN בוחרים בשדה ההצפנה – לא כיעד',rule:'5.1'};
     if(d.kind!=='dns') return {at:'dest',short:'לא שרת DNS',msg:'שאילתת DNS שולחים לשרת ה‑DNS',rule:'2.1'};
     if(p.dom===RD.decoyG||p.dom===RD.decoyS) return {at:'dest',short:'⚠️ אתר מתחזה',msg:`${p.dom} הוא אתר מתחזה!`,rule:'2.2'};
@@ -431,7 +478,10 @@ function validate(p){
   if(o.m!==b) return {at:'dest',short:'לא הסרט הנכון',msg:'זה לא הסרט עם הדירוג הגבוה ביותר',rule:'4.1'};
   if(p.host!==b.site) return {at:'dest',short:'404',msg:'הסרט הזה לא נמצא באתר הזה',rule:'4.2'};
   if(!enc) return {at:'dest',short:'🚫 לא זמין ב🇮🇱',msg:'האתר ראה IP ישראלי – הסרט לא זמין בישראל',rule:'5.2'};
-  if(p.vpn!==b.country) return {at:'dest',short:`🚫 לא זמין ב${C[p.vpn].f}`,msg:`האתר ראה IP מ${C[p.vpn].n} – הסרט זמין רק ב${C[b.country].n}`,rule:'5.2'};
+  const sv=srv(p.vpn);
+  if(sv.c!==b.country) return {at:'dest',short:`🚫 לא זמין ב${C[sv.c].f}`,msg:`האתר ראה IP מ${C[sv.c].n} – הסרט זמין רק ב${C[b.country].n}`,rule:'5.2'};
+  if(RD.twist==='block'&&!sv.stream) return {at:'dest',short:'🚫 זיהיתי VPN',msg:'האתר מכיר את הכתובת של השרת הזה כשרת VPN וחוסם – צריך שרת 🎬 לסטרימינג',rule:'5.5'};
+  if(RD.twist==='ping'&&sv.k!==RD.goodSrv) return {at:'dest',short:'⏳ נתקע…',msg:`השרת הזה איטי (פינג ${sv.ping}ms) והסרט נתקע – בוחרים את השרת עם הפינג הנמוך`,rule:'5.6'};
   return null;
 }
 function missing(p){
@@ -445,9 +495,10 @@ function missing(p){
 /* ================= NETWORK ANIMATION ================= */
 let SPD=1;
 const wait=ms=>new Promise(r=>setTimeout(r,ms*SPD));
-const NP={pc:{x:50,y:88},hack:{x:50,y:70},router:{x:50,y:52},vpn:{x:50,y:33},dest:{x:50,y:12},by:{x:16,y:33}};
-const NL={pc:{x:89,y:45},hack:{x:70,y:45},router:{x:50,y:45},vpn:{x:31,y:45},dest:{x:11,y:45},by:{x:31,y:82}};
-let NODE=NP, portrait=true;
+/* s1/s2 = שתי התחנות אחרי המחשב. בבית קפה: האקר ← ראוטר. בבית: ראוטר ← ספק האינטרנט */
+const BP={pc:{x:50,y:88},s1:{x:50,y:70},s2:{x:50,y:52},vpn:{x:50,y:33},dest:{x:50,y:12},by:{x:16,y:33}};
+const BL={pc:{x:89,y:45},s1:{x:70,y:45},s2:{x:50,y:45},vpn:{x:31,y:45},dest:{x:11,y:45},by:{x:31,y:82}};
+let NODE={}, SEQ=['pc','hack','router'], portrait=true;
 function place(el,p){el.style.left=p.x+'%';el.style.top=p.y+'%';}
 async function fly(els,pts,ms,stag=110){
   await Promise.all(els.map((el,i)=>(async()=>{
@@ -468,73 +519,84 @@ function cap(t,cls=''){ const c=$('#cap'); c.className=cls; c.innerHTML=t+'<smal
 function nodeCls(n,c){ const el=$(`#stg .nn[data-n="${n}"]`); if(el){ el.classList.remove('good','bad'); if(c) el.classList.add(c);} }
 function mkFly(cls,txt,dx=0,lab=''){ const el=document.createElement('div'); el.className='fly '+cls; el.innerHTML=`<span>${txt}</span>`+(lab?`<small>${lab}</small>`:''); el.style.setProperty('--dx',dx+'px'); $('#stg').appendChild(el); return el; }
 const setTxt=(el,t)=>{el.querySelector('span').textContent=t;};
+function destInfo(d){ return {ic:d.kind==='dns'?'📖':d.kind==='vpn'?'🛡️':d.id==='google.com'?'🔎':'🎬', name:d.kind==='dns'?'שרת DNS':d.label.replace(/^שרת /,'')}; }
 function buildStage(p){
-  const st=$('#stg'); portrait=st.clientHeight>=st.clientWidth*0.9; NODE=portrait?NP:NL;
-  const d=knownBy(p.dst), enc=p.vpn!=='none', s=enc&&srv(p.vpn);
-  const destIcon=d.kind==='dns'?'🏢':d.kind==='vpn'?'🛡️':d.id==='google.com'?'🔎':'🎬';
-  const nodes=[['pc','💻','המחשב',RD.pcIP],['hack','🕵️','האקר ב‑WiFi',''],['router','📡','ראוטר',RD.pub],
-    ['vpn','🛡️',enc?`VPN ${C[s.c].f}`:'VPN',enc?s.ip:''],['dest',destIcon,d.kind==='dns'?'שרת DNS':d.label.replace(/^שרת /,''),d.ip]];
+  const st=$('#stg'); portrait=st.clientHeight>=st.clientWidth*0.9; const B=portrait?BP:BL;
+  SEQ=RD.loc==='cafe'?['pc','hack','router']:['pc','router','hack'];
+  NODE={pc:B.pc,[SEQ[1]]:B.s1,[SEQ[2]]:B.s2,vpn:B.vpn,dest:B.dest,by:B.by};
+  const d=knownBy(p.dst), enc=p.vpn!=='none', s=enc&&srv(p.vpn), sp=spy(), di=destInfo(d);
+  const nodes=[['pc','💻','המחשב',RD.pcIP],['hack',sp.ic,sp.name,''],['router','📡','ראוטר',RD.pub],
+    ['vpn','🛡️',enc?`VPN ${srvName(s)}`:'VPN',enc?s.ip:''],['dest',di.ic,di.name,d.ip]];
+  const t=enc?'tun':'';
   const L=(a,b,c='')=>`<path class="ln ${c}" d="M${NODE[a].x} ${NODE[a].y} L${NODE[b].x} ${NODE[b].y}"/>`;
-  const svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="none">${L('pc','hack')}${L('hack','router')}${enc?L('router','vpn','tun')+L('vpn','dest'):`<path class="ln by" d="M${NODE.router.x} ${NODE.router.y} L${NODE.by.x} ${NODE.by.y} L${NODE.dest.x} ${NODE.dest.y}"/>`}</svg>`;
-  $('#stg').innerHTML=svg+nodes.map(([id,ic,lb,ip])=>`<div class="nn ${id==='vpn'?(enc?'vpn':'dim'):''}" data-n="${id}" style="left:${NODE[id].x}%;top:${NODE[id].y}%"><b>${ic}</b><span>${lb}</span>${ip?`<small>${ip}</small>`:''}</div>`).join('');
+  const l=NODE[SEQ[2]];
+  const svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="none">${L(SEQ[0],SEQ[1],t)}${L(SEQ[1],SEQ[2],t)}${enc?L(SEQ[2],'vpn','tun')+L('vpn','dest'):`<path class="ln by" d="M${l.x} ${l.y} L${NODE.by.x} ${NODE.by.y} L${NODE.dest.x} ${NODE.dest.y}"/>`}</svg>`;
+  st.innerHTML=svg+nodes.map(([id,ic,lb,ip])=>`<div class="nn ${id==='vpn'?(enc?'vpn':'dim'):''}" data-n="${id}" style="left:${NODE[id].x}%;top:${NODE[id].y}%"><b>${ic}</b><span>${lb}</span>${ip?`<small>${ip}</small>`:''}</div>`).join('');
 }
-function peek(p){ return p.type==='dns'?`DNS: ${p.dom}?`:`${p.method} ${p.host}${p.path}`; }
 async function runAnim(p,err){
   busy=true; paused=true; SPD=1;
-  const net=$('#net'); net.classList.remove('hidden'); net.onclick=()=>{SPD=0.18;};
+  const net=$('#net'); net.classList.remove('hidden'); net.onclick=()=>{SPD=0.18;}; $('#saw').innerHTML='';
   net.scrollIntoView({behavior:'smooth',block:'center'});
   buildStage(p);
-  const N=NODE, enc=p.vpn!=='none', s=enc&&srv(p.vpn), n=p.n;
+  const N=NODE, enc=p.vpn!=='none', s=enc&&srv(p.vpn), n=p.n, d=knownBy(p.dst), sp=spy(), last=SEQ[2];
   const isWatch=p.type==='http'&&pathObj(p.path).kind==='watch';
-  const ic=p.type==='dns'?'🔎':'📝', sp=portrait?34:30;
-  const pk=[...Array(n)].map((_,i)=>mkFly(enc?'enc':'plain',enc?'🔒':ic,(i-(n-1)/2)*sp,n>1?`${i+1}/${n}`:''));
+  const ic=p.type==='dns'?'🔎':'📝', spc=portrait?34:30;
+  const pk=[...Array(n)].map((_,i)=>mkFly(enc?'enc':'plain',enc?'🔒':ic,(i-(n-1)/2)*spc,n>1?`${i+1}/${n}`:''));
   pk.forEach(e=>place(e,N.pc));
-  cap(`💻 ${n>1?`${n} פקטות`:'פקטה'} ${enc?'מוצפנת 🔒 ':''}יוצאת מהמחשב`); sfx.whoosh();
-  bubble('pc',`מקור: <code>${RD.pcIP}</code>`);
-  await wait(450);
-  await fly(pk,[N.pc,N.hack],500);
-  if(enc){ nodeCls('hack','good'); bubble('hack','🕵️ 🔒 ‎#x9$%&@!… לא מבין כלום','good'); cap('🕵️ ההאקר ב‑WiFi של בית הקפה רואה רק ג׳יבריש מוצפן שנשלח לשרת VPN'); }
-  else if(err&&err.at==='hack'){ nodeCls('hack','bad'); bubble('hack',`🕵️ ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad(); await wait(2100); return endAnim(); }
-  else { bubble('hack',`🕵️ רואה הכל: <code>${peek(p)}</code>`); cap('🕵️ בלי הצפנה – ההאקר ב‑WiFi של בית הקפה רואה את כל התוכן'); }
-  await wait(850);
-  await fly(pk,[N.hack,N.router],500);
-  if(err&&err.at==='router'){
-    nodeCls('router','bad'); bubble('router',`💥 ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad();
-    pk.forEach(e=>e.classList.add('boom')); await wait(1900); return endAnim();
+  if(enc){ cap('💻 הפקטה נעטפת בפקטה חדשה ומוצפנת 🔒 – שממוענת לשרת ה‑VPN');
+    bubble('pc',`בפנים: אל <code>${d.ip}</code><br>בחוץ: אל 🛡️ <code>${s.ip}</code>`); }
+  else { cap(`💻 ${n>1?`${n} פקטות יוצאות`:'הפקטה יוצאת'} מהמחשב`); bubble('pc',`מקור: <code>${RD.pcIP}</code><br>יעד: <code>${d.ip}</code>`); }
+  sfx.whoosh(); await wait(enc?1300:500);
+  for(let i=1;i<SEQ.length;i++){
+    const nd=SEQ[i]; await fly(pk,[N[SEQ[i-1]],N[nd]],500);
+    if(nd==='hack'){
+      if(enc){ nodeCls('hack','good'); bubble('hack',`${sp.ic} רואה רק: אל 🛡️ <code>${s.ip}</code><br>🔒 ‎#x9$%&@!…`,'good'); cap(`${sp.ic} ${sp.who} רואה רק את המעטפה החיצונית – שמדברים עם שרת VPN. מה בפנים – מוצפן`); }
+      else if(err&&err.at==='hack'){ nodeCls('hack','bad'); bubble('hack',`${sp.ic} ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad(); await wait(2100); return endAnim(); }
+      else { bubble('hack',`${sp.ic} רואה: ${view(p)}`); cap(`${sp.ic} בלי VPN – ${sp.who} רואה ${p.type==='http'&&SET.https?'לאיזה אתר אתה פונה (HTTPS מסתיר רק את הדף)':'את כל התוכן'}`); }
+      await wait(enc?1200:950);
+    } else {
+      if(err&&err.at==='router'){
+        nodeCls('router','bad'); bubble('router',`💥 ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad();
+        pk.forEach(e=>e.classList.add('boom')); await wait(1900); return endAnim();
+      }
+      nodeCls('router','good'); bubble('router',`NAT: <code>${RD.pcIP}</code> ← <code>${RD.pub}</code>`);
+      cap('📡 הראוטר מחליף כתובת פרטית בציבורית (NAT) ורושם בטבלה'); await wait(800);
+    }
   }
-  nodeCls('router','good'); bubble('router',`NAT: <code>${RD.pcIP}</code> ← <code>${RD.pub}</code>`);
-  cap('📡 הראוטר מחליף כתובת פרטית בציבורית (NAT) ורושם בטבלה'); await wait(800);
   if(enc){
-    await fly(pk,[N.router,N.vpn],500);
+    await fly(pk,[N[last],N.vpn],500);
     nodeCls('vpn','good'); pk.forEach(e=>{e.className='fly plain'; setTxt(e,ic);});
-    bubble('vpn',`🔓 פותח את המעטפה ומפענח · שולח בשמו מ‑<code>${s.ip}</code> ${C[s.c].f}`,'good');
-    cap(`🛡️ שרת ה‑VPN ב${C[s.c].n} מפענח את הפקטות ושולח אותן הלאה – בשמו`); sfx.ok(); await wait(1100);
+    bubble('vpn',`🔓 מוריד את המעטפה. בפנים: אל <code>${d.ip}</code> · ${view(p)}<br>שולח בשמו – מ‑<code>${s.ip}</code> ${C[s.c].f}`,'good');
+    cap(`🛡️ שרת ה‑VPN פותח, מפענח, ושולח את הפקטה המקורית – בשם שלו, מ${C[s.c].n}`); sfx.ok(); await wait(1700);
     await fly(pk,[N.vpn,N.dest],500);
-  } else await fly(pk,[N.router,N.by,N.dest],700);
+  } else await fly(pk,[N[last],N.by,N.dest],700);
   if(err){
     nodeCls('dest','bad'); bubble('dest',`❌ ${err.short}`,'bad'); cap('❌ '+err.msg,'bad'); sfx.bad();
     pk.forEach(e=>e.classList.add('boom')); await wait(2000); return endAnim();
   }
   pk.forEach(e=>e.classList.add('gone')); nodeCls('dest','good'); sfx.ok();
   let rtxt; if(p.type==='dns') rtxt=`✅ <code>${p.dom}</code> = <code>${dnsIP(p.dom)}</code>`;
-  else if(isWatch) rtxt=`✅ רואה IP מ${C[s.c].f} – הסרט זמין! שולח ${RD.respN} פקטות`;
+  else if(isWatch) rtxt=`✅ הסרט זמין! שולח ${RD.respN} פקטות`;
   else rtxt='✅ 3 תוצאות חיפוש';
-  bubble('dest',rtxt,'good'); cap(isWatch?`🎬 האתר חושב ש${BRAND.hero} ב${C[s.c].n} – ושולח את הסרט`:'📨 התשובה בדרך חזרה'); await wait(900);
+  bubble('dest',`${rtxt}<br><small>הבקשה הגיעה מ‑<code>${enc?s.ip:RD.pub}</code> ${enc?C[s.c].f:'🇮🇱'}</small>`,'good');
+  cap(isWatch?`🎬 האתר חושב ש${BRAND.hero} ב${C[s.c].n} – ושולח את הסרט`:'📨 התשובה בדרך חזרה'); await wait(1100);
   const rn=isWatch?RD.respN:1, rsp_=portrait?30:28;
   const rsp=[...Array(rn)].map((_,i)=>mkFly('resp',isWatch?'#'+RD.order[i]:(p.type==='dns'?'📖':'📄'),(i-(rn-1)/2)*rsp_));
   rsp.forEach(e=>place(e,N.dest)); await wait(50);
   if(enc){
     await fly(rsp,[N.dest,N.vpn],500,80);
     rsp.forEach(e=>{e.className='fly enc'; e.dataset.t=e.querySelector('span').textContent; setTxt(e,'🔒');});
-    bubble('vpn','🔒 מצפין את התשובה ושולח אליך','good'); cap('🛡️ שרת ה‑VPN מצפין את התשובה חזרה'); sfx.ok(); await wait(900);
-    await fly(rsp,[N.vpn,N.router],500,80);
-  } else await fly(rsp,[N.dest,N.by,N.router],650,80);
-  bubble('router',`NAT: <code>${RD.pub}</code> ← <code>${RD.pcIP}</code>`); cap('📡 הראוטר בודק בטבלת ה‑NAT ומחזיר למחשב הנכון'); await wait(600);
-  await fly(rsp,[N.router,N.hack],450,80);
-  if(enc) bubble('hack','🕵️ 🔒 שוב ג׳יבריש','good'); else bubble('hack','🕵️ רואה גם את התשובה');
-  await fly(rsp,[N.hack,N.pc],450,80);
+    bubble('vpn','🔒 עוטף ומצפין את התשובה ושולח אליך','good'); cap('🛡️ שרת ה‑VPN עוטף ומצפין את התשובה – ושולח אותה אליך'); sfx.ok(); await wait(900);
+    await fly(rsp,[N.vpn,N[last]],500,80);
+  } else await fly(rsp,[N.dest,N.by,N[last]],650,80);
+  for(let i=SEQ.length-1;i>0;i--){
+    const nd=SEQ[i];
+    if(nd==='router'){ bubble('router',`NAT: <code>${RD.pub}</code> ← <code>${RD.pcIP}</code>`); cap('📡 הראוטר בודק בטבלת ה‑NAT ומחזיר למחשב הנכון'); await wait(600); }
+    else { bubble('hack',enc?`${sp.ic} 🔒 שוב ג׳יבריש`:`${sp.ic} ${p.type==='dns'?`רואה גם את התשובה: <code>${dnsIP(p.dom)}</code>`:SET.https?'רואה רק שחזרה תשובה מוצפנת (HTTPS)':'רואה גם את התשובה'}`,enc?'good':''); await wait(500); }
+    await fly(rsp,[N[nd],N[SEQ[i-1]]],450,80);
+  }
   nodeCls('pc','good');
-  if(enc){ rsp.forEach(e=>{e.className='fly resp'; setTxt(e,e.dataset.t);}); bubble('pc','🔓 פוענח במחשב','good'); cap('💻 המחשב מפענח את התשובה'); sfx.ok(); await wait(700); }
+  if(enc){ rsp.forEach(e=>{e.className='fly resp'; setTxt(e,e.dataset.t);}); bubble('pc','🔓 מוריד את המעטפה ומפענח','good'); cap('💻 המחשב מפענח את התשובה'); sfx.ok(); await wait(700); }
   if(isWatch){
     cap('🧩 הפקטות הגיעו מבולבלות – מרכיבים לפי המספרים'); await wait(700);
     rsp.forEach((e,i)=>{ const num=RD.order[i]; e.style.setProperty('--dx',((num-1)-(rn-1)/2)*rsp_+'px'); });
@@ -544,22 +606,40 @@ async function runAnim(p,err){
 }
 function endAnim(){ $('#net').onclick=null; $('#cap small')?.remove(); busy=false; paused=false; }
 
+/* ================= WHO SAW WHAT ================= */
+function showSaw(p,err){
+  const el=$('#saw');
+  if(!SET.saw||(err&&err.at==='router')){ el.innerHTML=''; return; }
+  const enc=p.vpn!=='none', s=enc&&srv(p.vpn), d=knownBy(p.dst), sp=spy(), di=destInfo(d);
+  const plainBad=p.type==='dns'||!SET.https;
+  const rows=[[sp.ic,sp.name,enc?`רק שאתה מדבר עם שרת VPN (<code>${s.ip}</code>) – לא את התוכן ולא לאן`:view(p),enc?'ok':plainBad?'bad':'mid']];
+  if(!(err&&err.at==='hack')){
+    if(enc) rows.push(['🛡️',`שרת VPN ${srvName(s)}`,`שזה אתה (<code>${RD.pub}</code>) ולאן: ${view(p)}`,'mid']);
+    rows.push([di.ic,di.name,`בקשה מ‑<code>${enc?s.ip:RD.pub}</code> ${enc?C[s.c].f+' – לא יודע שזה אתה':'🇮🇱 – הכתובת שלך'}`,enc?'ok':'mid']);
+  }
+  el.innerHTML=`<div class="sw-h">👀 מי ראה מה</div>`+rows.map(r=>`<div class="sw ${r[3]}"><span>${r[0]} ${r[1]}</span><span>${r[2]}</span></div>`).join('')+
+    (enc?`<div class="sw-n">💡 עם VPN רק שרת ה‑VPN יודע גם מי אתה וגם לאן אתה הולך – לכן בוחרים ספק שסומכים עליו.</div>`:'');
+}
+
 /* ================= SEND ================= */
 async function send(){
   if(!timerOn||busy||S.done) return;
   const m=missing(P); if(m) return toast('👆 '+m);
   const p={...P}, err=validate(p);
-  await runAnim(p,err);
+  await runAnim(p,err); showSaw(p,err);
   if(err){
-    S.mistakes++; S.log.unshift({c:'b',t:`❌ ${err.msg} (${err.rule})`});
+    S.mistakes++; const r=defuse()?` (חוק ${err.rule})`:'';
+    S.log.unshift({c:'b',t:`❌ ${err.msg}${r}`});
     render(); const w=$('#work'); w.classList.remove('bad'); void w.offsetWidth; w.classList.add('bad');
     const mi=$('#mist'); mi.classList.remove('flash'); void mi.offsetWidth; mi.classList.add('flash');
     if(navigator.vibrate) try{navigator.vibrate(120)}catch(e){}
-    toast(`❌ ${err.msg} <code>(${err.rule})</code>`,'bad'); return;
+    toast(`❌ ${err.msg}${defuse()?` <code>(${err.rule})</code>`:''}`,'bad');
+    if(defuse()&&S.mistakes>=MAXMIS) boom();
+    return;
   }
   if(p.type==='dns'){
     const id=p.dom, ip=dnsIP(id), sv=srvByDom(id);
-    if(sv){ const k=knownBy('vpn-'+sv.c); if(!k.ip){ k.ip=ip; S.fresh=k.id; } }
+    if(sv){ const k=knownBy('vpn-'+sv.k); if(!k.ip){ k.ip=ip; S.fresh=k.id; } }
     else if(!knownBy(id)){ S.known.push({id,icon:id==='google.com'?'🔎':'🎬',label:id,ip,kind:'web',dom:id}); S.fresh=id; }
     S.log.unshift({c:'g',t:`✅ DNS: ${id} = ${ip}`});
     toast(`📇 נוסף לפנקס: <code>${id}</code>`,'good');
@@ -569,7 +649,7 @@ async function send(){
   } else {
     S.done=true; timerOn=false; S.log.unshift({c:'g',t:'🎬 הסרט התקבל!'}); render(); return win();
   }
-  P=blankP(); render(); scrollTo({top:0,behavior:'smooth'});
+  P=blankP(); render(); if(!SET.saw) scrollTo({top:0,behavior:'smooth'});
 }
 
 /* ================= INPUT ================= */
@@ -585,7 +665,7 @@ $('#send').onclick=send;
 function setSound(on){ soundOn=on; try{localStorage.setItem('nd_sound',on?'1':'0')}catch(e){}
   $('#bSnd').textContent=on?'🔊':'🔇'; const f=$('#fSnd'); if(f) f.textContent=on?'🔊 צליל':'🔇 מושתק'; if(on) sfx.tick(); }
 $('#bSnd').onclick=()=>setSound(!soundOn); $('#bSnd').textContent=soundOn?'🔊':'🔇';
-$('#bRules').onclick=()=>showRules();
+$('#bRules').onclick=()=>showConcepts();
 $('#bMenu').onclick=()=>{ if(busy) return; stopAuto(); if(timerOn) paused=true; menu(true); };
 
 /* ================= AUTOPLAY ================= */
@@ -613,7 +693,7 @@ async function autoplay(){
     if(!auto) return;
     render(); $('#send').scrollIntoView({behavior:'smooth',block:'center'}); await nap(700);
     if(!auto) return;
-    await send(); await nap(500);
+    await send(); await nap(SET.saw?1800:500);
   }
   stopAuto();
 }
@@ -631,37 +711,53 @@ function loop(ts){ const dt=Math.min(.1,(ts-lastTs)/1000); lastTs=ts; if(timerOn
 /* ================= OVERLAYS ================= */
 function overlay(html){ $('#panel').innerHTML=html; $('#ov').classList.remove('hidden'); $('#panel').scrollTop=0; }
 function closeOv(){ $('#ov').classList.add('hidden'); }
+function back(){ if(timerOn&&!S.done){ closeOv(); paused=false; } else menu(S&&S.done); }
+const ruleOpts=()=>({mtu:SET.mtu,twists:SET.twists,https:SET.https});
+const manualURL=()=>`manual.html?mtu=${+SET.mtu}&tw=${+SET.twists}&https=${+SET.https}`;
 function showRules(){
   overlay(`<div style="display:flex;align-items:center;justify-content:space-between"><div class="logo" style="font-size:22px">📖 ספר החוקים</div><button class="ibtn" id="xR">✖</button></div><div id="rbody"></div>
-    <div class="btns"><a class="sec" href="manual.html" target="_blank">📄 פתח בדף נפרד (לקורא / להדפסה)</a></div>`);
-  renderRules($('#rbody')); $('#xR').onclick=closeOv;
+    <div class="btns"><a class="sec" href="${manualURL()}" target="_blank">📄 פתח בדף נפרד – לקורא, עם אותן הגדרות</a></div>`);
+  renderRules($('#rbody'),ruleOpts()); $('#xR').onclick=back;
+}
+function showConcepts(){
+  overlay(`<div style="display:flex;align-items:center;justify-content:space-between"><div class="logo" style="font-size:22px">📘 איך זה עובד</div><button class="ibtn" id="xC">✖</button></div><div id="cbody"></div>`);
+  renderConcepts($('#cbody'),ruleOpts()); $('#xC').onclick=back;
 }
 function menu(inGame){
+  const tg=(k,ic,t,sm)=>`<button class="chip ${SET[k]?'sel':''}" data-set="${k}"><span>${ic} ${t}</span><small>${sm}</small></button>`;
   overlay(`
     <div class="logo">מבצע: <span>סרט ל${BRAND.hero}</span> 🎬</div>
-    <div class="tag">DNS · HTTP · IP · MTU · ENCRYPTION · VPN · NAT</div>
-    <p>${BRAND.hero} רוצה לראות סרט. בונים <b>פקטות</b> באזור העבודה – תוכן, יעד, הצפנה וחלוקה – ושולחים 🚀 לפי <b>ספר החוקים</b> 📖.</p>
-    <p>🏁 המטרה: <b>מינימום זמן, מינימום טעויות</b>. כל שליחה שגויה = טעות (+${PENALTY} שניות).</p>
-    <div class="field"><label>שם השחקן</label><input id="fName" maxlength="16" placeholder="למשל: ברק" value="${playerName.replace(/"/g,'')}"></div>
+    <div class="tag">IP · DNS · HTTP · VPN · NAT · MTU</div>
+    <p>${BRAND.hero} רוצה לראות סרט שלא זמין בישראל. בונים <b>פקטות</b> – תוכן, יעד והצפנה – ושולחים אותן 🚀 דרך האינטרנט.</p>
     <div class="field"><label>מצב</label><div class="seg">
-      <button class="chip ${mode==='race'?'sel':''}" data-mode="race">🏁 תחרות<small>בלי רמזים · נכנס לטבלה</small></button>
-      <button class="chip ${mode==='train'?'sel':''}" data-mode="train">🎓 אימון<small>עם רמזים</small></button></div></div>
-    <div class="field"><label>קוד סבב – אותו קוד = אותו סבב בדיוק</label>
+      <button class="chip ${defuse()?'sel':''}" data-mode="defuse">💣 נטרלו ביחד<small>קורא עם ספר חוקים + מבצע · ${MAXMIS} טעויות = 💥</small></button>
+      <button class="chip ${!defuse()?'sel':''}" data-mode="understand">🧠 הבן ותתחרה<small>בלי ספר חוקים · זמן + ${PENALTY} ש׳ לכל טעות</small></button></div></div>
+    <div class="field"><label>הגדרות</label><div class="tgl">
+      ${tg('twists','🎲','הפתעות מהמציאות','אתר שחוסם VPN, שרת איטי')}
+      ${tg('https','🔐','HTTPS','מציאותי: הדף מוצפן גם בלי VPN')}
+      ${tg('saw','👀','מי ראה מה','הסבר אחרי כל שליחה')}
+      ${tg('mtu','📏','MTU וחלוקה','פקטות גדולות מחלקים')}
+      ${tg('hints','💡','רמזים','לא נכנס לטבלה')}
+    </div></div>
+    <div class="field"><label>שם השחקן</label><input id="fName" maxlength="16" placeholder="למשל: ברק" value="${playerName.replace(/"/g,'')}"></div>
+    <div class="field"><label>קוד סבב – אותו קוד ואותן הגדרות = אותו סבב בדיוק</label>
       <div class="rowi"><input id="fSeed" inputmode="numeric" maxlength="4" value="${inGame?seed:rnd4()}"><button class="ibtn" id="fRnd">🎲</button></div></div>
     <div class="btns">
       <button class="act" id="fGo">▶ ${inGame?'סבב חדש':'התחל'}</button>
       ${inGame&&!S.done?'<button class="sec" id="fRes">↩ חזור למשחק</button>':''}
+      <button class="sec" id="fHow">📘 איך זה עובד – VPN בקצרה</button>
+      <button class="sec" id="fRules">📖 ספר החוקים (לקורא)</button>
       <button class="sec" id="fAuto">🤖 Autoplay – הראה לי איך פותרים</button>
-      <button class="sec" id="fRules">📖 ספר החוקים</button>
       <button class="sec" id="fLb">🏆 טבלת שיאים</button>
     </div>
     <div class="foot"><a href="classic/">🎮 המשחק הקודם</a> · <a href="#" id="fSnd">${soundOn?'🔊 צליל':'🔇 מושתק'}</a></div>`);
-  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('sel',x===b));});
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{SET.mode=b.dataset.mode;saveSet();document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('sel',x===b));});
+  document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set;SET[k]=!SET[k];saveSet();b.classList.toggle('sel',SET[k]);});
   $('#fRnd').onclick=()=>{$('#fSeed').value=rnd4()};
   $('#fSnd').onclick=e=>{e.preventDefault();setSound(!soundOn);};
-  $('#fRules').onclick=showRules; $('#fLb').onclick=()=>showLb();
+  $('#fRules').onclick=showRules; $('#fHow').onclick=showConcepts; $('#fLb').onclick=()=>showLb();
   $('#fAuto').onclick=()=>{ const sd=parseInt($('#fSeed').value,10)||rnd4(); closeOv(); newRound(sd); countdown(autoplay); };
-  if($('#fRes')) $('#fRes').onclick=()=>{closeOv();paused=false;};
+  if($('#fRes')) $('#fRes').onclick=()=>{ closeOv(); if(!SET.mtu) P.n=1; $('#bRules').classList.toggle('hidden',defuse()); render(); paused=false; };
   $('#fGo').onclick=()=>{
     playerName=$('#fName').value.trim()||'שחקן'; try{localStorage.setItem('nd_name',playerName)}catch(e){}
     const sd=parseInt($('#fSeed').value,10)||rnd4();
@@ -680,27 +776,36 @@ function saveLb(a){ try{localStorage.setItem('nd_scores2',JSON.stringify(a))}cat
 let lastTsEntry=null;
 function lbTable(rows){
   if(!rows.length) return '<div style="color:var(--dim)">אין עדיין תוצאות</div>';
-  return `<table class="lb"><tr><th>#</th><th>שם</th><th>⏱</th><th>❌</th><th>ציון</th><th>סבב</th></tr>${rows.map((r,i)=>`<tr class="${r.ts===lastTsEntry?'me':''}"><td>${i+1}</td><td>${r.name}</td><td class="m">${r.time.toFixed(1)}</td><td class="m">${r.mistakes}</td><td class="m"><b>${r.score.toFixed(1)}</b></td><td class="m">#${r.seed}</td></tr>`).join('')}</table>`;
+  return `<table class="lb"><tr><th>#</th><th>שם</th><th>⏱</th><th>❌</th><th>ציון</th><th>סבב</th></tr>${rows.map((r,i)=>`<tr class="${r.ts===lastTsEntry?'me':''}"><td>${i+1}</td><td>${r.mode==='defuse'?'💣':'🧠'} ${r.name}</td><td class="m">${r.time.toFixed(1)}</td><td class="m">${r.mistakes}</td><td class="m"><b>${r.score.toFixed(1)}</b></td><td class="m">#${r.seed}</td></tr>`).join('')}</table>`;
 }
 function showLb(){
   const all=loadLb().sort((a,b)=>a.score-b.score);
   overlay(`<div style="display:flex;align-items:center;justify-content:space-between"><div class="logo" style="font-size:22px">🏆 טבלת שיאים</div><button class="ibtn" id="xL">✖</button></div>
-    <div style="color:var(--dim);font-size:12.5px">ציון = זמן + ${PENALTY} שניות לכל טעות · רק מצב תחרות</div>${lbTable(all.slice(0,15))}
+    <div style="color:var(--dim);font-size:12.5px">ציון = זמן + ${PENALTY} שניות לכל טעות · 💣 נטרלו ביחד · 🧠 הבן ותתחרה · בלי רמזים ובלי Autoplay</div>${lbTable(all.slice(0,15))}
     <div class="btns"><button class="sec" id="clr">🗑 נקה טבלה</button></div>`);
   $('#xL').onclick=()=>menu(timerOn||S.done);
   $('#clr').onclick=()=>{ if(confirm('למחוק את כל התוצאות?')){ saveLb([]); showLb(); } };
 }
+function boom(){
+  S.done=true; timerOn=false; render();
+  overlay(`
+    <div class="poster" style="background:linear-gradient(160deg,#5a0f1a,#0b0b12)"><div class="pe">💥</div><div class="pt">${MAXMIS} טעויות – בום!</div><div class="ps">${BRAND.hero} נשאר בלי סרט</div></div>
+    <p style="text-align:center">קראו שוב את החוקים שנכשלתם בהם (ביומן) ונסו שוב.</p>
+    <div class="btns"><button class="act" id="wAgain">🔁 אותו סבב שוב</button><button class="sec" id="wNew">🎲 סבב חדש</button></div>`);
+  $('#wAgain').onclick=()=>{ closeOv(); newRound(seed); countdown(); };
+  $('#wNew').onclick=()=>menu(true);
+}
 function win(){
   const b=RD.best, sc=score();
-  if(mode==='race'&&!S.auto){ const a=loadLb(); lastTsEntry=Date.now(); a.push({name:playerName,time:S.elapsed,mistakes:S.mistakes,score:sc,seed,ts:lastTsEntry}); saveLb(a); }
+  if(!S.auto&&!SET.hints){ const a=loadLb(); lastTsEntry=Date.now(); a.push({name:playerName,time:S.elapsed,mistakes:S.mistakes,score:sc,seed,ts:lastTsEntry,mode:SET.mode}); saveLb(a); }
   const same=loadLb().filter(r=>r.seed===seed).sort((a,b)=>a.score-b.score).slice(0,5);
   const grade=S.mistakes===0?'🏅 בלי אף טעות!':S.mistakes<=2?'👍 כמעט מושלם':'💪 יש מה לשפר';
   overlay(`
     <div class="poster" style="background:${RD.g.bg}"><div class="pe">${RD.g.e}</div><div class="pt">${b.title}</div><div class="ps">▶ ${BRAND.hero} צופה עכשיו · ${RD.g.he} · ⭐${b.rating} · דרך ${C[b.country].f}</div></div>
     <div class="stats"><div><b>${S.elapsed.toFixed(1)}</b><small>שניות</small></div><div><b>${S.mistakes}</b><small>טעויות</small></div><div><b style="color:var(--am)">${sc.toFixed(1)}</b><small>ציון</small></div></div>
-    <p style="text-align:center;margin-top:10px"><b>${S.auto?'🤖 נפתר ב‑Autoplay':grade}</b>${S.auto?'<br><span style="color:var(--dim);font-size:13px">עכשיו נסה לבד – אותו סבב 🔁</span>':mode==='train'?'<br><span style="color:var(--dim);font-size:13px">מצב אימון – לא נכנס לטבלה</span>':''}</p>
+    <p style="text-align:center;margin-top:10px"><b>${S.auto?'🤖 נפתר ב‑Autoplay':grade}</b>${S.auto?'<br><span style="color:var(--dim);font-size:13px">עכשיו נסה לבד – אותו סבב 🔁</span>':SET.hints?'<br><span style="color:var(--dim);font-size:13px">עם רמזים – לא נכנס לטבלה</span>':''}</p>
     ${same.length?`<div class="sub">🏆 סבב #${seed}</div>${lbTable(same)}`:''}
-    <div class="cg">🛡️ כל המנהרה הזו – הצפנה, עטיפה, החלפת מדינה והסתרה מהאקרים ברשת – היא בדיוק מה ש‑<b>${BRAND.vpn}</b> עושה בשבילך, אוטומטית, בלחיצה אחת.</div>
+    <div class="cg">🛡️ כל המנהרה הזו – עטיפה, הצפנה, ושליחה מהשרת בשמו – היא מה ש‑<b>${BRAND.vpn}</b> עושה בשבילך בלחיצה אחת. רק זכור: שרת ה‑VPN רואה לאן אתה הולך – בוחרים ספק שסומכים עליו.</div>
     <div class="btns"><button class="act" id="wAgain">🔁 אותו סבב שוב</button><button class="sec" id="wNew">🎲 סבב חדש</button><button class="sec" id="wLb">🏆 טבלת שיאים</button></div>`);
   $('#wAgain').onclick=()=>{ closeOv(); newRound(seed); countdown(); };
   $('#wNew').onclick=()=>menu(true); $('#wLb').onclick=showLb;

@@ -33,6 +33,10 @@ code{font-family:var(--mono);direction:ltr;unicode-bidi:embed}
   <div id="rules"></div>
 </div>
 <script src="rules.js"></script>
-<script>renderRules(document.getElementById('rules'));</script>
+<script>
+const q=new URLSearchParams(location.search);
+const opts=q.has('mtu')?{mtu:q.get('mtu')==='1',twists:q.get('tw')==='1',https:q.get('https')==='1'}:null;
+renderRules(document.getElementById('rules'),opts);
+</script>
 </body>
 </html>
