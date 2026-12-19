@@ -138,6 +138,7 @@ a.sec{display:block;text-align:center;color:var(--txt);text-decoration:none}
 @keyframes boom{40%{transform:translate(-50%,-50%) scale(1.6) rotate(15deg);background:var(--pk)}100%{transform:translate(-50%,-50%) scale(0);opacity:0}}
 .fly.gone{opacity:0}
 .bub{position:absolute;z-index:6;background:#0d1320f5;border:1px solid #2a3858;border-radius:10px;padding:5px 9px;font-size:12px;max-width:37%;line-height:1.4;animation:tin .25s;box-shadow:0 6px 20px #000a}
+.bub.out{opacity:0;transition:opacity .25s}
 .bub.good{border-color:var(--ok);color:#c7ffe3}.bub.bad{border-color:var(--pk);color:#ffc2d4;font-weight:700}
 #cap{min-height:66px;padding:10px 16px max(14px,env(safe-area-inset-bottom));text-align:center;font-size:16px;font-weight:700;line-height:1.4}
 #cap.bad{color:#ff9cbc}
@@ -659,6 +660,7 @@ let SPD=1;
 const wait=ms=>new Promise(r=>setTimeout(r,ms*SPD));
 function place(el,p){el.style.left=p.x+'%';el.style.top=p.y+'%';}
 async function fly(els,pts,ms,stag=110){
+  clearBubbles();
   await Promise.all(els.map((el,i)=>(async()=>{
     await wait(i*stag);
     for(let j=1;j<pts.length;j++){ const a=pts[j-1],b=pts[j];
@@ -666,8 +668,9 @@ async function fly(els,pts,ms,stag=110){
       await an.finished.catch(()=>{}); place(el,b); }
   })()));
 }
+function clearBubbles(now){ $('#fx').querySelectorAll('.bub').forEach(b=>{ if(now) return b.remove(); b.classList.add('out'); setTimeout(()=>b.remove(),300); }); }
 function bubble(id,html,cls=''){
-  const fx=$('#fx'); fx.querySelector(`.bub[data-n="${id}"]`)?.remove();
+  const fx=$('#fx'); clearBubbles(true);
   const p=POS[id], el=document.createElement('div'); el.className='bub '+cls; el.dataset.n=id; el.innerHTML=html;
   const below=p.y<24; el.style.left=Math.min(80,Math.max(20,p.x))+'%';
   el.style.top=(below?p.y+10:p.y-9)+'%'; el.style.transform=`translate(-50%,${below?'0':'-100%'})`;
@@ -753,7 +756,7 @@ async function runAnim(p,err){
   rsp.forEach(e=>e.remove());
   return endAnim();
 }
-function endAnim(){ $('#mapc').onclick=null; $('#cap small')?.remove(); $('#fx').querySelectorAll('.fly').forEach(e=>e.remove()); busy=false; paused=false; }
+function endAnim(){ $('#mapc').onclick=null; $('#cap small')?.remove(); $('#fx').querySelectorAll('.fly').forEach(e=>e.remove()); clearBubbles(); busy=false; paused=false; }
 
 /* ================= WHO SAW WHAT ================= */
 function showSaw(p,err){
