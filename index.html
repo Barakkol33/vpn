@@ -278,6 +278,17 @@ main{max-width:none!important}
   #send{height:40px;font-size:16px}
   #top{padding:4px 10px}.ibtn{height:32px}
 }
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg.mode{flex-direction:column}.seg.mode .chip{padding:12px;font-size:15px}
+@media(min-width:900px){
+  .panel.wide{width:min(96vw,1280px);max-height:none;overflow:visible;padding:28px 32px}
+  .mcols{display:grid;grid-template-columns:1.05fr 1fr 0.95fr;gap:32px;align-items:start}
+  .mcol{min-width:0}
+  .panel.wide .logo{font-size:40px}
+  .panel.wide p{font-size:16px}
+  .panel.wide .tgl .chip{flex:1 1 100%;flex-direction:row;justify-content:space-between;text-align:right;padding:10px 12px}
+  .panel.wide .field{margin:10px 0}
+}
 .hidden{display:none!important}
 @media (max-width:420px){#timer{font-size:20px;min-width:80px}#send{padding:0 16px;font-size:16px}}
 </style>
@@ -855,7 +866,7 @@ function updTimer(){ const t=S?S.elapsed:0, m=Math.floor(t/60), s=t%60; $('#time
 function loop(ts){ const dt=Math.min(.1,(ts-lastTs)/1000); lastTs=ts; if(timerOn&&!paused&&S){ S.elapsed+=dt; updTimer(); } requestAnimationFrame(loop); }
 
 /* ================= OVERLAYS ================= */
-function overlay(html){ $('#panel').innerHTML=html; $('#ov').classList.remove('hidden'); $('#panel').scrollTop=0; }
+function overlay(html,cls=''){ const p=$('#panel'); p.className='panel '+cls; p.innerHTML=html; $('#ov').classList.remove('hidden'); p.scrollTop=0; }
 function closeOv(){ $('#ov').classList.add('hidden'); }
 function back(){ if(timerOn&&!S.done){ closeOv(); paused=false; } else menu(S&&S.done); }
 const ruleOpts=()=>({mtu:SET.mtu,twists:SET.twists,https:SET.https,nat:SET.nat});
@@ -871,34 +882,42 @@ function showConcepts(){
 }
 function menu(inGame){
   const tg=(k,ic,t,sm)=>`<button class="chip ${SET[k]?'sel':''}" data-set="${k}"><span>${ic} ${t}</span><small>${sm}</small></button>`;
-  overlay(`
-    <div class="logo">מבצע: <span>סרט ל${BRAND.hero}</span> 🎬</div>
-    <div class="tag">IP · DNS · HTTP · VPN · NAT · MTU</div>
-    <p>${BRAND.hero} רוצה לראות סרט שלא זמין בישראל. בונים <b>פקטות</b> – תוכן, יעד והצפנה – ושולחים אותן 🚀 דרך האינטרנט.</p>
-    <div class="field"><label>מצב</label><div class="seg">
-      <button class="chip ${defuse()?'sel':''}" data-mode="defuse">💣 נטרלו ביחד<small>קורא עם ספר חוקים + מבצע · ${MAXMIS} טעויות = 💥</small></button>
-      <button class="chip ${!defuse()?'sel':''}" data-mode="understand">🧠 הבן ותתחרה<small>בלי ספר חוקים · זמן + ${PENALTY} ש׳ לכל טעות</small></button></div></div>
-    <div class="field"><label>הגדרות</label><div class="tgl">
-      ${tg('twists','🎲','הפתעות מהמציאות','אתר שחוסם VPN, שרת איטי')}
-      ${tg('https','🔐','HTTPS','מציאותי: הדף מוצפן גם בלי VPN')}
-      ${tg('saw','👀','מי ראה מה','הסבר אחרי כל שליחה')}
-      ${tg('nat','📡','NAT','הראוטר מחליף כתובת פרטית בציבורית')}
-      ${tg('mtu','📏','MTU וחלוקה','פקטות גדולות מחלקים')}
-      ${tg('hints','💡','רמזים','לא נכנס לטבלה')}
-    </div></div>
-    <div class="field"><label>שם השחקן</label><input id="fName" maxlength="16" placeholder="למשל: ברק" value="${playerName.replace(/"/g,'')}"></div>
-    <div class="field"><label>קוד סבב – אותו קוד ואותן הגדרות = אותו סבב בדיוק</label>
-      <div class="rowi"><input id="fSeed" inputmode="numeric" maxlength="4" value="${inGame?seed:rnd4()}"><button class="ibtn" id="fRnd">🎲</button></div></div>
-    <div class="btns">
-      <button class="act" id="fGo">▶ ${inGame?'סבב חדש':'התחל'}</button>
-      ${inGame&&!S.done?'<button class="sec" id="fRes">↩ חזור למשחק</button>':''}
-      <button class="sec" id="fHow">📘 איך זה עובד – VPN בקצרה</button>
-      <button class="sec" id="fRules">📖 ספר החוקים (לקורא)</button>
-      <button class="sec" id="fAuto">🤖 Autoplay – הראה לי איך פותרים</button>
-      <div class="seg">${ASPD.map(v=>`<button class="chip ${SET.aspd===v?'sel':''}" data-aspd="${v}">${aspdLbl(v)}<small>מהירות Autoplay</small></button>`).join('')}</div>
-      <button class="sec" id="fLb">🏆 טבלת שיאים</button>
+  overlay(`<div class="mcols">
+    <div class="mcol">
+      <div class="logo">מבצע: <span>סרט ל${BRAND.hero}</span> 🎬</div>
+      <div class="tag">IP · DNS · HTTP · VPN · NAT · MTU</div>
+      <p>${BRAND.hero} רוצה לראות סרט שלא זמין בישראל. בונים <b>פקטות</b> – תוכן, יעד והצפנה – ושולחים אותן 🚀 דרך האינטרנט. היעד ושרת ה‑VPN נבחרים על המפה.</p>
+      <div class="field"><label>מצב</label><div class="seg mode">
+        <button class="chip ${defuse()?'sel':''}" data-mode="defuse">💣 נטרלו ביחד<small>קורא עם ספר חוקים + מבצע · ${MAXMIS} טעויות = 💥</small></button>
+        <button class="chip ${!defuse()?'sel':''}" data-mode="understand">🧠 הבן ותתחרה<small>בלי ספר חוקים · זמן + ${PENALTY} ש׳ לכל טעות</small></button></div></div>
     </div>
-    <div class="foot"><a href="presentation/" target="_blank">🎞️ מצגת</a> · <a href="animation.html" target="_blank">🎬 אנימציה</a> · <a href="classic/">🎮 המשחק הקודם</a> · <a href="#" id="fSnd">${soundOn?'🔊 צליל':'🔇 מושתק'}</a></div>`);
+    <div class="mcol">
+      <div class="field"><label>הגדרות</label><div class="tgl">
+        ${tg('twists','🎲','הפתעות מהמציאות','אתר שחוסם VPN, שרת איטי')}
+        ${tg('https','🔐','HTTPS','מציאותי: הדף מוצפן גם בלי VPN')}
+        ${tg('saw','👀','מי ראה מה','הסבר אחרי כל שליחה')}
+        ${tg('nat','📡','NAT','הראוטר מחליף כתובת פרטית בציבורית')}
+        ${tg('mtu','📏','MTU וחלוקה','פקטות גדולות מחלקים')}
+        ${tg('hints','💡','רמזים','לא נכנס לטבלה')}
+      </div></div>
+      <div class="field"><label>מהירות Autoplay</label><div class="seg">${ASPD.map(v=>`<button class="chip ${SET.aspd===v?'sel':''}" data-aspd="${v}">${aspdLbl(v)}</button>`).join('')}</div></div>
+    </div>
+    <div class="mcol">
+      <div class="field"><label>שם השחקן</label><input id="fName" maxlength="16" placeholder="למשל: ברק" value="${playerName.replace(/"/g,'')}"></div>
+      <div class="field"><label>קוד סבב – אותו קוד ואותן הגדרות = אותו סבב</label>
+        <div class="rowi"><input id="fSeed" inputmode="numeric" maxlength="4" value="${inGame?seed:rnd4()}"><button class="ibtn" id="fRnd">🎲</button></div></div>
+      <div class="btns">
+        <button class="act" id="fGo">▶ ${inGame?'סבב חדש':'התחל'}</button>
+        ${inGame&&!S.done?'<button class="sec" id="fRes">↩ חזור למשחק</button>':''}
+        <div class="bgrid">
+          <button class="sec" id="fHow">📘 איך זה עובד</button>
+          <button class="sec" id="fRules">📖 ספר החוקים</button>
+          <button class="sec" id="fAuto">🤖 Autoplay</button>
+          <button class="sec" id="fLb">🏆 טבלת שיאים</button>
+        </div>
+      </div>
+      <div class="foot"><a href="presentation/" target="_blank">🎞️ מצגת</a> · <a href="animation.html" target="_blank">🎬 אנימציה</a> · <a href="classic/">🎮 המשחק הקודם</a> · <a href="#" id="fSnd">${soundOn?'🔊 צליל':'🔇 מושתק'}</a></div>
+    </div></div>`,'wide');
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{SET.mode=b.dataset.mode;saveSet();document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('sel',x===b));});
   document.querySelectorAll('[data-aspd]').forEach(b=>b.onclick=()=>{SET.aspd=+b.dataset.aspd;saveSet();document.querySelectorAll('[data-aspd]').forEach(x=>x.classList.toggle('sel',x===b));});
   document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set;SET[k]=!SET[k];saveSet();b.classList.toggle('sel',SET[k]);});
