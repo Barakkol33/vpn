@@ -47,7 +47,8 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 .seg.plain{color:#7D8BAB}
 .note{font-size:32px;line-height:1.4;margin:0;color:#E8EEFC;border-right:6px solid #2DE2E6;padding:8px 28px}
 .bytes{box-sizing:border-box;border-radius:20px;padding:28px;font-family:'JetBrains Mono','Courier New',monospace;font-size:36px;font-weight:700;color:#0A0F1A;text-align:center;margin:0}
-@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.r1,.r2,.r3,.r4{opacity:0} /* מוסתר עד שהאנימציה מתחילה – בלי הבהוב */
 .r1{animation:rise .6s ease-out both}
 .r2{animation:rise .6s ease-out .25s both}
 .r3{animation:rise .6s ease-out .5s both}
@@ -101,8 +102,8 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 
 <section id="http" lang="he" dir="rtl">
 <p class="eyebrow">2 · HTTP</p>
-<h2 style="margin-bottom:20px">מבקשים משאב: פעולה + שם המשאב</h2>
-<p class="lead r1" style="margin-bottom:16px">למה צריך? IP רק מוביל מעטפה בין מחשבים – הוא לא אומר מה רוצים. HTTP היא השפה שבה מבקשים מאתר דף, תמונה או סרט.</p>
+<h2 style="margin-bottom:20px">מבקשים משאב: פעולה + נתיב</h2>
+<p class="lead r1" style="margin-bottom:16px">IP רק מוביל מעטפה בין מחשבים – הוא לא אומר מה רוצים. HTTP היא השפה שבה מבקשים מאתר דף, תמונה או סרט.</p>
 <div class="stage" style="gap:40px">
 <div class="row">
 <div class="card r1" style="border-color:#FF7AD9">
@@ -116,8 +117,7 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 <p class="code" style="font-size:32px">POST seretflix.com/login</p>
 </div>
 </div>
-<div class="note r3" style="display:flex;flex-direction:column;gap:12px"><p class="body" style="color:#E8EEFC">שם המשאב = האתר + הנתיב</p><p class="code" style="font-size:32px;color:#FF7AD9;text-align:right">google.com + /search?q=horror</p></div>
-<p class="note r4">📦 הבקשה והתשובה הן <b style="color:#FF7AD9">התוכן</b> שנכנס לתוך פקטות <b style="color:#5B9BFF">IP</b> – ובאינטרנט זה קורה שוב ושוב: כל דף, כל תמונה, כל חלק של הסרט</p>
+<p class="note r3">📦 הבקשה והתשובה הן <b style="color:#FF7AD9">התוכן</b> שנכנס לתוך פקטות <b style="color:#5B9BFF">IP</b> – ובאינטרנט זה קורה שוב ושוב: כל דף, כל תמונה, כל חלק של הסרט</p>
 </div>
 <aside class="notes">IP יודע רק להעביר מעטפה מכתובת לכתובת. כדי שהאתר ידע מה אנחנו רוצים צריך שפה משותפת – HTTP. הבקשה הזו, והתשובה שחוזרת, הן התוכן שנכנס לתוך פקטות ה‑IP – ובגלישה רגילה זה קורה מאות פעמים: כל דף, כל תמונה, וכל חלק של הסרט הוא עוד בקשת HTTP בתוך עוד פקטות IP.</aside>
 </section>
@@ -163,7 +163,7 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 <section id="dns" lang="he" dir="rtl" class="alt">
 <p class="eyebrow">4 · DNS</p>
 <h2 style="margin-bottom:20px">DNS הופך שם לכתובת IP</h2>
-<p class="lead r1">למה צריך? כדי לשלוח פקטה צריך את כתובת ה‑IP של היעד – אבל אנחנו יודעים רק שם, כמו google.com, ולא כתובת.</p>
+<p class="lead r1">כדי לשלוח פקטה צריך את כתובת ה‑IP של היעד – אבל אנחנו יודעים רק שם, כמו google.com, ולא כתובת.</p>
 <div class="stage">
 <div class="row" style="align-items:center;gap:32px">
 <div class="pkt dns r1 grow" style="align-items:center"><p class="tag">שם</p><p class="code" style="font-size:56px">google.com</p></div>
