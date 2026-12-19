@@ -470,7 +470,8 @@ function mapNodes(){
     N.push({id:'vpn-'+s.k,ic:'🛡️',lb:`VPN ${srvName(s)}`,ip:k.ip,tag:srvTag(s),pick:k.ip?['vpn',s.k]:null,cls:'vpn'+(P.vpn===s.k?' sel':''),kind:'vpn'}); });
   DEST_SLOTS().forEach(id=>{
     const site=id!=='ispdns'&&id!=='google.com', k=knownBy(id);
-    N.push({id,ic:id==='ispdns'?'📖':id==='google.com'?'🔎':'🎬',lb:id==='ispdns'?'שרת DNS':site&&!S.search?'אתר סרטים':id,ip:k?k.ip:null,pick:k?['dst',id]:null,cls:'dest'+(P.dst===id?' sel':''),kind:'dest'});
+    if(site&&!S.search){ if(id===RD.movies[1].site) N.push({id,ic:'🎬',lb:'אתרי סרטים?',ip:null,tag:'אחרי החיפוש',cls:'dest',kind:'dest'}); return; }
+    N.push({id,ic:id==='ispdns'?'📖':id==='google.com'?'🔎':'🎬',lb:id==='ispdns'?'שרת DNS':id,ip:k?k.ip:null,pick:k?['dst',id]:null,cls:'dest'+(P.dst===id?' sel':''),kind:'dest'});
   });
   return N;
 }
@@ -794,7 +795,7 @@ document.addEventListener('click',e=>{
   if(!timerOn||busy||S.done||auto) return;
   if(e.target.closest('[data-act="unsaw"]')){ $('#saw').innerHTML=''; return; }
   if(e.target.closest('#side [data-pick],#nodes [data-pick]')) $('#saw').innerHTML='';
-  if(e.target.closest('main [data-unk]')){ toast('❓ עוד אין לנו IP של השרת הזה – קודם שאילתת DNS על השם שלו'); return; }
+  if(e.target.closest('main [data-unk]')){ toast(S.search?'❓ עוד אין לנו IP של השרת הזה – קודם שאילתת DNS על השם שלו':'🔍 אתרי הסרטים יופיעו אחרי החיפוש בגוגל'); return; }
   if(e.target.closest('[data-act="undst"]')){ P.dst=null; sfx.tick(); render(); return; }
   const pk=e.target.closest('main [data-pick]');
   if(pk){ const g=pk.dataset.pick; let v=pk.dataset.v; if(g==='n') v=+v;
