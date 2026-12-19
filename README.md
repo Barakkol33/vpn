@@ -35,6 +35,7 @@
 - `presentation/` – מצגת (https://barakkol33.github.io/vpn/presentation/): IP · HTTP · VPN · DNS · MTU, ובשקף האחרון כל המסלול באנימציה. חיצים / רווח / קליק, F למסך מלא.
 - `animation.html` – אנימציה: Enter על google.com ← DNS ← HTTP ← IP ← NAT ← google, ואז אותו דבר עם VPN.
   רווח = הפעל/עצור · S = מצב שלבים (← לשלב הבא) · [ ] = מהירות · 1/2/3 = הכל / בלי VPN / רק VPN · H = הסתר שליטה · F = מסך מלא.
+- **NAT ו‑MTU כבויים כברירת מחדל** במצגת ובאנימציה. כדי להציג אותם: במצגת `presentation/?nat=1&mtu=1`, ובאנימציה `animation.html#nat=1&mtu=1` (אפשר רק אחד מהם).
 
 ## קבצים
 - `index.html` – המשחק

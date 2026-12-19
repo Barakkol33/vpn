@@ -54,7 +54,7 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 .r3{animation:rise .6s ease-out .5s both}
 .r4{animation:rise .6s ease-out .75s both}
 @keyframes ipfly{0%{transform:translateX(260px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(-260px);opacity:0}}
-.ipfly{animation:ipfly 4s ease-in-out .8s infinite}
+.ipfly{animation:ipfly 4s ease-in-out .8s infinite backwards}
 .fragment{opacity:0}
 .fragment.visible{opacity:1;transition:opacity .4s}
 .stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:56px}
@@ -64,7 +64,7 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 <body>
 <div id="deck">
 <section id="cover" lang="he" dir="rtl" style="justify-content:center" data-transition="fade">
-<p class="eyebrow r1">IP · HTTP · VPN · DNS · MTU</p>
+<p class="eyebrow r1" id="topics">IP · HTTP · VPN · DNS · MTU</p>
 <h1 class="r2">איך VPN עובד</h1>
 <p class="lead r3" style="margin-top:40px">חמישה רעיונות פשוטים – ואז משחק</p>
 <aside class="notes">מה קורה בדרך מהמחשב שלנו לאתר, ואיפה ה‑VPN נכנס לתמונה.</aside>
@@ -109,12 +109,12 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 <div class="card r1" style="border-color:#FF7AD9">
 <h3><span class="code" style="font-size:44px;color:#FF7AD9">GET</span> – ״תביא לי״</h3>
 <p class="body">דף, תמונה, סרט</p>
-<p class="code" style="font-size:32px">GET google.com/search?q=horror</p>
+<p class="code" style="font-size:32px">GET /search?q=horror</p>
 </div>
 <div class="card r2" style="border-color:#FF7AD9">
 <h3><span class="code" style="font-size:44px;color:#FF7AD9">POST</span> – ״קח ממני״</h3>
 <p class="body">טופס, התחברות, הודעה</p>
-<p class="code" style="font-size:32px">POST seretflix.com/login</p>
+<p class="code" style="font-size:32px">POST /login</p>
 </div>
 </div>
 <p class="note r3">📦 הבקשה והתשובה הן <b style="color:#FF7AD9">התוכן</b> שנכנס לתוך פקטות <b style="color:#5B9BFF">IP</b> – ובאינטרנט זה קורה שוב ושוב: כל דף, כל תמונה, כל חלק של הסרט</p>
@@ -131,7 +131,7 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 <p class="tag">🔒 מוצפן – רק שרת ה‑VPN יכול לפתוח</p>
 <div class="pkt ip r3" style="flex:1">
 <div class="row" style="justify-content:space-between;align-items:center"><p class="tag">📦 הפקטה המקורית – אל האתר</p><p class="code" style="font-size:32px;color:#5B9BFF">77.88.1.5</p></div>
-<p class="code" style="font-size:44px;text-align:center;margin:auto 0">GET seretflix.com/watch?id=417</p>
+<p class="code" style="font-size:44px;text-align:center;margin:auto 0">GET /watch?id=417</p>
 </div>
 </div>
 </div>
@@ -196,7 +196,7 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 <section id="flow" lang="he" dir="rtl" style="padding:44px 64px;align-items:center">
 <div class="row" style="width:1536px;justify-content:space-between;align-items:baseline;margin-bottom:20px">
 <h2 style="font-size:56px;margin:0">כל הדרך: מ‑Enter ועד הדף</h2>
-<p class="eyebrow" style="margin:0">DNS · HTTP · IP · NAT · VPN</p>
+<p class="eyebrow" style="margin:0" id="flowTopics">DNS · HTTP · IP · NAT · VPN</p>
 </div>
 <iframe data-src="../animation.html#s=both&amp;ui=0&amp;auto=1&amp;loop=1" title="אנימציה: מה קורה כשלוחצים Enter" style="width:1536px;height:864px;border:3px solid #2A3858;border-radius:24px;background:#0A0F1A"></iframe>
 <div class="row" style="width:1536px;justify-content:space-between;align-items:center;margin-top:20px">
@@ -210,6 +210,12 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 <div id="num"></div>
 <div id="help"><a href="../" style="color:#2DE2E6">🎮 למשחק</a> · ← / רווח / קליק: הבא · → : הקודם · F: מסך מלא · N: הערות</div>
 <script>
+/* הגדרות מה‑URL: ?nat=1&mtu=1 – בברירת מחדל בלי NAT ובלי MTU */
+const QS=new URLSearchParams(location.search), NAT=QS.get('nat')==='1', MTU=QS.get('mtu')==='1';
+if(!MTU) document.getElementById('mtu').remove();
+document.getElementById('topics').textContent=['IP','HTTP','VPN','DNS',...(MTU?['MTU']:[])].join(' · ');
+document.getElementById('flowTopics').textContent=['DNS','HTTP','IP',...(NAT?['NAT']:[]),'VPN'].join(' · ');
+document.querySelectorAll('iframe[data-src]').forEach(f=>f.dataset.src+=(NAT?'&nat=1':'')+(MTU?'&mtu=1':''));
 const S=[...document.querySelectorAll('#deck>section')]; let i=0;
 const fit=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('deck').style.transform=`translate(-50%,-50%) scale(${k})`;};
 function show(n){ i=Math.max(0,Math.min(S.length-1,n)); S.forEach((s,j)=>s.classList.toggle('on',j===i));

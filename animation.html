@@ -95,7 +95,7 @@ svg#net{position:absolute;inset:0;width:1920px;height:1080px}
     <div id="cache">📇 זיכרון DNS: <span id="cacheTxt">ריק</span></div>
   </div>
   <div id="key">Enter ⏎</div>
-  <div id="bench"><div class="bt">💻 המחשב בונה פקטה · <code>192.168.1.23</code></div></div>
+  <div id="bench"><div class="bt">💻 המחשב בונה פקטה · <code id="pcIP">192.168.1.23</code></div></div>
   <div id="next">← לשלב הבא</div>
   <div id="title"><h1>מה קורה כשלוחצים Enter?</h1><p id="tsub">מהדפדפן עד האתר – ובחזרה</p><div class="go">לחץ רווח כדי להתחיל</div></div>
   <div id="end" class="hidden"><h1>זה כל הסוד: <span>VPN</span></h1><p>מעטפה מוצפנת + שרת ששולח בשמך</p><p style="font-size:30px;color:var(--dim)">מי שבדרך רואה רק ג׳יבריש · האתר רואה את השרת, לא אותך</p></div>
@@ -103,11 +103,15 @@ svg#net{position:absolute;inset:0;width:1920px;height:1080px}
 </div>
 <div id="ui"></div>
 <script>
+/* ===== הגדרות מה‑URL: ‎#nat=1&mtu=1 – בברירת מחדל בלי NAT ובלי MTU ===== */
+const Q=new URLSearchParams(location.hash.slice(1)), SCEN=Q.get('s')||'both', NAT=Q.get('nat')==='1', MTU=Q.get('mtu')==='1';
 /* ===== כתובות ===== */
 const IP={pc:'192.168.1.23',pub:'84.23.110.7',dns:'80.179.1.1',g:'142.250.4.17',vpn:'51.15.80.2'};
+if(!NAT) IP.pc=IP.pub; /* בלי NAT – למחשב יש כתובת ציבורית אחת */
+document.getElementById('pcIP').textContent=IP.pc;
 const N={bench:{x:1520,y:725},router:{x:1060,y:725},isp:{x:810,y:725},dns:{x:430,y:360},google:{x:250,y:725},vpn:{x:530,y:955}};
 const SEGS={'bench-router':[[1200,725],[1060,725]],'router-isp':[[1060,725],[810,725]],'isp-dns':[[810,725],[430,360]],'isp-google':[[810,725],[250,725]],'isp-vpn':[[810,725],[530,955]],'vpn-google':[[530,955],[250,725]]};
-const NODES=[['router','📡','ראוטר (NAT)',IP.pub],['isp','👀','ספק האינטרנט',''],['dns','📖','שרת DNS',IP.dns],['google','🔎','google.com',IP.g],['vpn','🛡️','שרת VPN בארה״ב',IP.vpn]];
+const NODES=[['router','📡',NAT?'ראוטר (NAT)':'ראוטר',NAT?IP.pub:''],['isp','👀','ספק האינטרנט',''],['dns','📖','שרת DNS',IP.dns],['google','🔎','google.com',IP.g],['vpn','🛡️','שרת VPN בארה״ב',IP.vpn]];
 
 /* ===== מנוע זמן: כל אנימציה נעצרת, מאיצה ומאטה יחד ===== */
 const $=s=>document.querySelector(s), stage=$('#stage');
@@ -149,8 +153,8 @@ function layer(kind,head,body,bodyHeb){ const d=document.createElement('div'); d
 const ipHead=(src,dst,note)=>`<span class="t">IP</span><span>מ:</span><code class="src fl">${src}</code><span>אל:</span><code class="dst fl">${dst}</code>${note?`<span class="dimtxt">(${note})</span>`:''}`;
 const dnsQ=d=>layer('dns',`<span class="t">DNS</span><span>שאילתה</span>`,`מה ה‑IP של <code>${d}</code>?`,true);
 const dnsA=(d,ip)=>layer('dns',`<span class="t">DNS</span><span>תשובה</span>`,`${d} = ${ip}`);
-const httpReq=()=>layer('http',`<span class="t">HTTP</span><span>בקשה</span>`,`GET / · Host: google.com`);
-const httpRes=(i,n)=>layer('http',`<span class="t">HTTP</span><span>תשובה – חלק ${i}/${n}</span>`,`📄 ‎200 OK`);
+const httpReq=()=>layer('http',`<span class="t">HTTP</span><span>בקשה</span>`,`GET /`);
+const httpRes=(i,n)=>layer('http',`<span class="t">HTTP</span><span>${n>1?`תשובה – חלק ${i}/${n}`:'תשובה'}</span>`,`📄 ‎200 OK`);
 function packet(x,y,inner,scale=1){ const w=document.createElement('div'); w.className='pkw'; w.style.left=x+'px'; w.style.top=y+'px';
   w.style.transform=`translate(-50%,-50%) scale(${scale})`; w.appendChild(inner); stage.appendChild(w); return w; }
 const sc=s=>`translate(-50%,-50%) scale(${s})`;
@@ -188,8 +192,10 @@ async function showPart(i){ await anim($('#page .p'+i),[{opacity:0,transform:'tr
 async function setCache(html){ const c=$('#cacheTxt'); c.innerHTML=html; await anim($('#cache'),[{background:'#3dfc9b33'},{background:'rgba(0,0,0,0)'}],{duration:1000}); }
 
 /* ===== התרחיש ===== */
-const Q=new URLSearchParams(location.hash.slice(1)), SCEN=Q.get('s')||'both';
 const STEPS=[];
+/* NAT בראוטר – רק אם מופעל */
+async function natOut(el){ if(!NAT) return; bubble('router',`NAT ← <code>${IP.pub}</code>`); await flash(el,IP.pub); }
+async function natIn(el){ if(!NAT) return; bubble('router',`NAT ← <code>${IP.pc}</code>`); await flash(el,IP.pc); }
 const step=(part,txt,fn)=>STEPS.push({part,txt,fn});
 let P; // הפקטה הנוכחית
 const B=N.bench;
@@ -200,34 +206,34 @@ function partPlain(){
   step(part,'הדפדפן צריך לדעת: מה ה‑IP של google.com?',async()=>{ await hiHost(); await setCache('<code>google.com</code> → ❓'); });
   step(part,'בונים שאילתת DNS',async()=>{ P=packet(B.x,B.y+20,dnsQ('google.com')); await pop(P); });
   step(part,'עוטפים אותה בפקטת IP: מאיפה ולאן',async()=>{ await wrap(P,layer('ip',ipHead(IP.pc,IP.dns,'שרת DNS'))); });
-  step(part,'הפקטה יוצאת – הראוטר מחליף את הכתובת הפרטית בציבורית (NAT)',async()=>{
+  step(part,NAT?'הפקטה יוצאת – הראוטר מחליף את הכתובת הפרטית בציבורית (NAT)':'הפקטה יוצאת דרך הראוטר',async()=>{
     await scaleTo(P,1,.5); await fly(P,['bench','router']); hot('router');
-    bubble('router',`NAT: <code>${IP.pc}</code> ← <code>${IP.pub}</code>`); await flash(P.querySelector('.src'),IP.pub); hot('router',false); });
+    if(NAT){ bubble('router',`NAT: <code>${IP.pc}</code> ← <code>${IP.pub}</code>`); await flash(P.querySelector('.src'),IP.pub); } else await wait(400); hot('router',false); });
   step(part,'דרך ספק האינטרנט – אל שרת ה‑DNS',async()=>{
     await fly(P,['router','isp']); bubble('isp','👀 רואה: <code>DNS: google.com?</code>','bad'); await wait(1200);
     await fly(P,['isp','dns']); hot('dns'); bubble('dns','✅ <code>google.com = '+IP.g+'</code>','good'); await gone(P); });
-  step(part,'התשובה חוזרת – והראוטר מחזיר אותה למחשב הנכון',async()=>{
+  step(part,NAT?'התשובה חוזרת – והראוטר מחזיר אותה למחשב הנכון':'התשובה חוזרת למחשב',async()=>{
     P=packet(N.dns.x,N.dns.y,layer('ip',ipHead(IP.dns,IP.pub))); P.firstChild.appendChild(dnsA('google.com',IP.g)); P.style.transform=sc(.5); await pop(P,.5); hot('dns',false);
-    await fly(P,['dns','isp','router']); bubble('router',`NAT: <code>${IP.pub}</code> ← <code>${IP.pc}</code>`); await flash(P.querySelector('.dst'),IP.pc);
+    await fly(P,['dns','isp','router']); if(NAT){ bubble('router',`NAT: <code>${IP.pub}</code> ← <code>${IP.pc}</code>`); await flash(P.querySelector('.dst'),IP.pc); }
     await fly(P,['router','bench']); await scaleTo(P,.5,1); await setCache(`<code>google.com</code> = <code>${IP.g}</code>`); await wait(600); await gone(P); });
   step(part,'עכשיו בונים בקשת HTTP: "תביא לי את הדף"',async()=>{ clearBubbles(); P=packet(B.x,B.y+20,httpReq()); await pop(P); });
   step(part,'ועוטפים בפקטת IP – הפעם אל google',async()=>{ await wrap(P,layer('ip',ipHead(IP.pc,IP.g,'google.com'))); });
   step(part,'נשלחת: ראוטר ← ספק האינטרנט ← google',async()=>{
-    await scaleTo(P,1,.5); await fly(P,['bench','router']); bubble('router',`NAT ← <code>${IP.pub}</code>`); await flash(P.querySelector('.src'),IP.pub);
-    await fly(P,['router','isp']); bubble('isp','👀 רואה: <code>GET google.com/</code>','bad'); await wait(1000);
+    await scaleTo(P,1,.5); await fly(P,['bench','router']); await natOut(P.querySelector('.src'));
+    await fly(P,['router','isp']); bubble('isp','👀 רואה: <code>GET /</code> אל google.com','bad'); await wait(1000);
     await fly(P,['isp','google']); hot('google'); bubble('google',`בקשה מ‑<code>${IP.pub}</code> (ישראל)`); await gone(P); });
-  step(part,'הדף גדול – הוא חוזר בכמה פקטות (MTU)',async()=>{ pageParts(); await respond([['google','isp','router','bench']],false); hot('google',false); });
+  step(part,MTU?'הדף גדול – הוא חוזר בכמה פקטות (MTU)':'הדף חוזר',async()=>{ pageParts(); await respond([['google','isp','router','bench']],false); hot('google',false); });
   step(part,'המחשב מרכיב את החלקים – והדף מופיע',async()=>{ await wait(1200); });
 }
 /* שלוש פקטות תשובה, אחת אחרי השנייה; כל אחת מוסיפה חלק לדף */
 async function respond(paths,viaVpn){
-  const n=3; await Promise.all([1,2,3].map(async i=>{
+  const n=MTU?3:1; await Promise.all([...Array(n)].map((_,k)=>k+1).map(async i=>{
     await wait((i-1)*650);
     const from=viaVpn?'google':'google', src=IP.g, dst=viaVpn?IP.vpn:IP.pub;
     const w=packet(N[from].x,N[from].y,layer('ip',ipHead(src,dst))); w.firstChild.appendChild(httpRes(i,n)); w.style.transform=sc(.42); await pop(w,.42);
     if(viaVpn){ await fly(w,['google','vpn'],600); await gone(w); return; }
     await fly(w,['google','isp','router'],520); w.querySelector('.dst').textContent=IP.pc;
-    await fly(w,['router','bench'],520); await gone(w); await showPart(i);
+    await fly(w,['router','bench'],520); await gone(w); if(n>1) await showPart(i); else for(const j of [1,2,3]) await showPart(j);
   }));
 }
 function partVpn(){
@@ -242,7 +248,7 @@ function partVpn(){
   step(part,'ה‑VPN מצפין את כל הפקטה 🔒',async()=>{ await wrap(P,layer('enc',`<span>🔒 מוצפן – רק שרת ה‑VPN יכול לפתוח</span>`)); });
   step(part,'ועוטף אותה בפקטה חדשה – אל שרת ה‑VPN',async()=>{ await wrap(P,layer('tun',ipHead(IP.pc,IP.vpn,'שרת VPN'))); });
   step(part,'ספק האינטרנט רואה רק ג׳יבריש שנשלח לשרת VPN',async()=>{
-    await scaleTo(P,.8,.45); await fly(P,['bench','router']); bubble('router',`NAT ← <code>${IP.pub}</code>`); await flash(P.querySelector('.src'),IP.pub);
+    await scaleTo(P,.8,.45); await fly(P,['bench','router']); await natOut(P.querySelector('.src'));
     await fly(P,['router','isp']); bubble('isp',`👀 רואה רק: אל <code>${IP.vpn}</code> · 🔒 ‎#x9$%&@!`,'good'); await wait(1300);
     await fly(P,['isp','vpn']); hot('vpn'); });
   step(part,'שרת ה‑VPN פותח את המעטפה, מפענח – ושולח בשמו',async()=>{
@@ -252,10 +258,10 @@ function partVpn(){
     await fly(P,['vpn','google']); hot('vpn',false); hot('google'); bubble('google',`בקשה מ‑<code>${IP.vpn}</code> (ארה״ב)`,'vpn'); await gone(P); });
   step(part,'התשובה חוזרת לשרת ה‑VPN',async()=>{ pageParts(); await respond(null,true); hot('google',false); });
   step(part,'השרת מצפין ועוטף אותה – ושולח אליך',async()=>{
-    hot('vpn'); P=packet(N.vpn.x,N.vpn.y,layer('ip',ipHead(IP.g,IP.vpn))); P.firstChild.appendChild(httpRes('1‑3',3)); P.firstChild.classList.add('orig'); P.style.transform=sc(.45); await pop(P,.45);
+    hot('vpn'); P=packet(N.vpn.x,N.vpn.y,layer('ip',ipHead(IP.g,IP.vpn))); P.firstChild.appendChild(MTU?httpRes('1‑3',3):httpRes(1,1)); P.firstChild.classList.add('orig'); P.style.transform=sc(.45); await pop(P,.45);
     await wrap(P,layer('enc',`<span>🔒 מוצפן</span>`)); await wrap(P,layer('tun',ipHead(IP.vpn,IP.pub))); hot('vpn',false);
     await fly(P,['vpn','isp']); bubble('isp','👀 🔒 שוב ג׳יבריש','good'); await wait(900);
-    await fly(P,['isp','router']); bubble('router',`NAT ← <code>${IP.pc}</code>`); await flash(P.querySelector('.tun>.h .dst'),IP.pc);
+    await fly(P,['isp','router']); await natIn(P.querySelector('.tun>.h .dst'));
     await fly(P,['router','bench']); await scaleTo(P,.45,.8); });
   step(part,'המחשב מפענח – והדף מופיע',async()=>{
     await unwrapTo(P,P.querySelector('.orig')); await wait(500); await gone(P);
@@ -289,7 +295,7 @@ addEventListener('keydown',e=>{
   else if(k==='s'||k==='S'){ STEPMODE=!STEPMODE; if(!STEPMODE&&nextRes) nextRes(); ui(); }
   else if(k===']'){ setRate(RATES[Math.min(RATES.length-1,RATES.indexOf(RATE)+1)]); }
   else if(k==='['){ setRate(RATES[Math.max(0,RATES.indexOf(RATE)-1)]); }
-  else if(k==='1'||k==='2'||k==='3'){ location.hash='s='+({1:'both',2:'plain',3:'vpn'})[k]+(hideUI?'&ui=0':''); location.reload(); }
+  else if(k==='1'||k==='2'||k==='3'){ location.hash='s='+({1:'both',2:'plain',3:'vpn'})[k]+(hideUI?'&ui=0':'')+(NAT?'&nat=1':'')+(MTU?'&mtu=1':''); location.reload(); }
   else if(k==='r'||k==='R'){ location.reload(); }
   else if(k==='h'||k==='H'){ hideUI=!hideUI; ui(); }
   else if(k==='f'||k==='F'){ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); }
