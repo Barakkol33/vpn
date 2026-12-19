@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070a12">
-<title>מבצע: סרט לדני – נטרל את האינטרנט</title>
+<title>הסרט בקצה המנהרה – נטרל את האינטרנט</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
@@ -118,6 +118,10 @@ main{max-width:1320px;margin:12px auto;padding:0 12px max(24px,env(safe-area-ins
 a.sec{display:block;text-align:center;color:var(--txt);text-decoration:none}
 .foot{font-size:11.5px;color:var(--dim);text-align:center;margin-top:12px}
 .foot a{color:var(--dim)}
+.prez{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 14px;border:1px solid var(--cy);border-radius:12px;background:#2de2e612;color:var(--txt);text-decoration:none;transition:.15s}
+.prez:hover{background:#2de2e626}
+.prez b{color:var(--cy)}
+.prez small{display:block;color:var(--dim);font-size:12px}
 #cd{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#04060ccc;font-family:var(--mono);font-size:120px;font-weight:700;color:var(--cy);text-shadow:0 0 40px var(--cy)}
 #cd span{animation:pop .8s}
 @keyframes pop{from{transform:scale(2.2);opacity:0}}
@@ -219,6 +223,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
 .pchip.e{background:#2a2410;color:var(--vpn);border-color:var(--vpn)}
 .pick-now{font-size:13px;background:#2de2e60f;border:1px solid #2de2e655;border-radius:10px;padding:7px 9px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .pick-now.e{background:#ffcc000d;border-color:#ffcc0066}
+.pick-now.auto-host{background:#ffffff06;border-color:var(--line);color:var(--dim)}
 .pick-now .x{margin-inline-start:auto;background:none;border:none;color:var(--dim);font-size:14px}
 #cap.idle{color:var(--dim);font-weight:500;font-size:14px}
 #fx .bub{font-size:11.5px}
@@ -286,6 +291,8 @@ main{max-width:none!important}
   .panel.wide{width:min(96vw,1280px);max-height:none;overflow:visible;padding:28px 32px}
   .mcols{display:grid;grid-template-columns:1.05fr 1fr 0.95fr;gap:32px;align-items:start}
   .mcol{min-width:0}
+  .mcols.two{grid-template-columns:1fr 1fr}
+  .panel.wide:has(.mcols.two){width:min(96vw,860px)}
   .panel.wide .logo{font-size:40px}
   .panel.wide p{font-size:16px}
   .panel.wide .tgl .chip{flex:1 1 100%;flex-direction:row;justify-content:space-between;text-align:right;padding:10px 12px}
@@ -555,7 +562,7 @@ function renderWork(){
   let g1=chips('type',[{v:'dns',html:'🔎 שאילתת DNS'},{v:'http',html:'📝 בקשת HTTP'}]);
   if(P.type==='dns') g1+=`<div class="lbl">על איזה דומיין שואלים?</div>${chips('dom',doms)}`;
   if(P.type==='http') g1+=`<div class="lbl">שיטה</div>${chips('method',[{v:'GET',html:'<code>GET</code>'},{v:'POST',html:'<code>POST</code>'}])}
-    <div class="lbl">Host (שם האתר)</div>${chips('host',doms.filter(o=>!srvByDom(o.v)))}
+    <div class="lbl">Host (שם האתר) – נקבע לפי היעד במפה</div><div class="pick-now auto-host">${P.host?`<code>${P.host}</code>`:'<em>— יתמלא כשתבחר יעד —</em>'}</div>
     <div class="lbl">נתיב</div>${chips('path',RD.paths.filter(p=>p.kind!=='watch'||S.search).map(p=>({v:p.v,html:`<code>${p.v}</code>`})))}`;
   const d=knownBy(P.dst);
   const dst=d?`<div class="pick-now">🎯 ${d.icon} ${d.label} <code>${d.ip}</code><button class="x" data-act="undst" title="בטל">✖</button></div>`:'<div class="lbl">👆 לחץ במפה על היעד (רק מה שיש לו IP)</div>';
@@ -594,7 +601,10 @@ function renderTasks(){
 function renderLog(){
   $('#log').innerHTML=S.log.length?S.log.map(l=>`<div class="${l.c}">${l.t}</div>`).join(''):'<div><em>עוד לא נשלח כלום</em></div>';
 }
+/* Host נקבע לבד לפי היעד – לא בוחרים אותו פעמיים */
+function syncHost(){ if(P.type!=='http'){ P.host=null; return; } const d=knownBy(P.dst); P.host=d&&d.kind==='web'?d.dom:null; }
 function render(){
+  syncHost();
   const sp=spy();
   $('#mission').innerHTML=`${RD.g.e} ${BRAND.hero} רוצה את סרט ה<b>${RD.g.he}</b> הכי טוב · ${RD.loc==='cafe'?'☕ בבית קפה':'🏠 בבית'} – בלי ש${sp.who} ידע איזה אתר · <code style="color:var(--dim)">#${seed}</code>`;
   $('#mistN').textContent=defuse()?`${S.mistakes}/${MAXMIS}`:S.mistakes;
@@ -620,7 +630,7 @@ function updHint(){
   const T=target(), cf=C[RD.best.country];
   const tw=RD.twist==='ping'?' – זה עם הפינג הנמוך':RD.twist==='block'?' – זה שמסומן 🎬':'';
   const F=[['type',1,()=>`תוכן: ${T.type==='dns'?'🔎 שאילתת DNS':'📝 בקשת HTTP'}`,T.type==='dns'?'2.1':'3.1'],
-    ['dom',1,()=>srvByDom(T.dom)?`דומיין: ${T.dom} – שרת ה‑VPN ב${cf.f}${tw}`:`דומיין: ${T.dom}`,srvByDom(T.dom)?'5.4':'2.2'],['method',1,()=>'שיטה: GET','3.1'],['host',1,()=>`Host: ${T.host}`,T.host==='google.com'?'3.2':'3.4'],
+    ['dom',1,()=>srvByDom(T.dom)?`דומיין: ${T.dom} – שרת ה‑VPN ב${cf.f}${tw}`:`דומיין: ${T.dom}`,srvByDom(T.dom)?'5.4':'2.2'],['method',1,()=>'שיטה: GET','3.1'],
     ['path',1,()=>`נתיב: ${T.path}`,T.host==='google.com'?'3.2':'4.1 · 3.4'],
     ['dst',2,()=>T.dst==='ispdns'?'יעד: לחץ במפה על 📖 שרת ה‑DNS':`יעד: לחץ במפה על ${T.dst}`,T.dst==='ispdns'?'2.1':'3.3'],
     ['vpn',3,()=>T.vpn==='none'?'הצפנה: אפשר בלי':`הצפנה: לחץ במפה על 🛡️ VPN ${cf.f}${tw}`,T.vpn==='none'?'2.3':T.type==='dns'?'2.4':RD.twist==='block'?'5.5':RD.twist==='ping'?'5.6':'5.2'],
@@ -653,7 +663,6 @@ function validate(p){
   if(d.kind==='dns') return {at:'dest',short:'אני רק DNS',msg:'לשרת DNS שולחים רק שאילתות DNS',rule:'2.1'};
   if(p.method==='POST') return {at:'dest',short:'405 – POST?',msg:'POST שולח מידע (טופס). כדי לקבל דף – GET',rule:'3.1'};
   if(p.host===RD.decoyG||p.host===RD.decoyS) return {at:'dest',short:'⚠️ אתר מתחזה',msg:`${p.host} הוא אתר מתחזה!`,rule:'2.2'};
-  if(d.dom!==p.host) return {at:'dest',short:'Host לא תואם',msg:`ה‑IP ביעד שייך ל‑${d.label}, לא ל‑${p.host}`,rule:'3.3'};
   if(o.kind==='login') return {at:'dest',short:'401 – login?',msg:'לא צריך להתחבר – רק לחפש ולצפות',rule:'3.1'};
   if(o.kind==='search'){
     if(p.host!=='google.com') return {at:'dest',short:'404 – אין חיפוש',msg:'חיפוש עושים בגוגל',rule:'3.2'};
@@ -673,7 +682,7 @@ function validate(p){
 function missing(p){
   if(!p.type) return 'בחר תוכן (DNS או HTTP)';
   if(p.type==='dns'&&!p.dom) return 'בחר דומיין';
-  if(p.type==='http'&&(!p.method||!p.host||!p.path)) return 'השלם את בקשת ה‑HTTP (שיטה, Host, נתיב)';
+  if(p.type==='http'&&(!p.method||!p.path)) return 'השלם את בקשת ה‑HTTP (שיטה ונתיב)';
   if(!p.dst) return 'בחר יעד IP';
   return null;
 }
@@ -862,7 +871,7 @@ async function autoplay(){
   if(!timerOn||S.done){ closeOv(); newRound(S&&S.done?seed:seed||rnd4()); await new Promise(r=>countdown(r)); }
   auto=true; S.auto=true; $('#bAuto').classList.add('on'); $('#bSpd').classList.remove('hidden'); $('#bSpd').textContent=aspdLbl(SET.aspd);
   toast('🤖 Autoplay – צפה בפתרון · לחץ 🤖 שוב כדי לעצור','good');
-  const KEYS=['type','dom','method','host','path','dst','vpn','n'];
+  const KEYS=['type','dom','method','path','dst','vpn','n'];
   while(auto&&!S.done){
     const T=target();
     for(const k of KEYS){
@@ -909,19 +918,41 @@ function showConcepts(){
   overlay(`<div style="display:flex;align-items:center;justify-content:space-between"><div class="logo" style="font-size:22px">📘 איך זה עובד</div><button class="ibtn" id="xC">✖</button></div><div id="cbody"></div>`);
   renderConcepts($('#cbody'),ruleOpts()); $('#xC').onclick=back;
 }
+let menuSeed=null;
 function menu(inGame){
+  if(menuSeed===null) menuSeed=inGame?seed:rnd4();
+  overlay(`<div class="logo">הסרט בקצה <span>המנהרה</span></div>
+    <div class="tag">IP · DNS · HTTP · VPN · NAT · MTU</div>
+    <p>${BRAND.hero} רוצה לראות סרט שלא זמין בישראל. בונים <b>פקטות</b> ושולחים אותן 🚀 דרך האינטרנט – בלי שאף אחד בדרך יגלה מה הוא רואה.</p>
+    <a class="prez" href="presentation/" target="_blank"><span style="font-size:26px">🎞️</span><span><b>מצגת: איך VPN עובד</b> – כדאי לפני שמשחקים</span></a>
+    <div class="field"><div class="seg mode">
+      <button class="chip ${defuse()?'sel':''}" data-mode="defuse">💣 נטרלו ביחד<small>קורא עם ספר חוקים + מבצע · ${MAXMIS} טעויות = 💥</small></button>
+      <button class="chip ${!defuse()?'sel':''}" data-mode="understand">🧠 הבן ותתחרה<small>בלי ספר חוקים · זמן + ${PENALTY} ש׳ לכל טעות</small></button></div></div>
+    <div class="btns">
+      <button class="act" id="fGo">▶ ${inGame?'סבב חדש':'התחל'}</button>
+      ${inGame&&!S.done?'<button class="sec" id="fRes">↩ חזור למשחק</button>':''}
+      <div class="bgrid">
+        <button class="sec" id="fSet">⚙️ הגדרות</button>
+        <button class="sec" id="fRules">📖 ספר החוקים</button>
+        <button class="sec" id="fHow">📘 איך זה עובד</button>
+        <button class="sec" id="fLb">🏆 טבלת שיאים</button>
+      </div>
+    </div>`);
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{SET.mode=b.dataset.mode;saveSet();document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('sel',x===b));});
+  $('#fSet').onclick=()=>settings(inGame);
+  $('#fRules').onclick=showRules; $('#fHow').onclick=showConcepts; $('#fLb').onclick=()=>showLb();
+  if($('#fRes')) $('#fRes').onclick=()=>{ closeOv(); if(!SET.mtu) P.n=1; $('#bRules').classList.toggle('hidden',defuse()); render(); paused=false; };
+  $('#fGo').onclick=()=>{
+    const sd=menuSeed; menuSeed=null;
+    closeOv(); newRound(sd); countdown();
+  };
+}
+function settings(inGame){
   const tg=(k,ic,t,sm)=>`<button class="chip ${SET[k]?'sel':''}" data-set="${k}"><span>${ic} ${t}</span><small>${sm}</small></button>`;
-  overlay(`<div class="mcols">
+  overlay(`<div style="display:flex;align-items:center;justify-content:space-between"><div class="logo" style="font-size:22px">⚙️ הגדרות</div><button class="ibtn" id="xS">✖</button></div>
+    <div class="mcols two">
     <div class="mcol">
-      <div class="logo">מבצע: <span>סרט ל${BRAND.hero}</span> 🎬</div>
-      <div class="tag">IP · DNS · HTTP · VPN · NAT · MTU</div>
-      <p>${BRAND.hero} רוצה לראות סרט שלא זמין בישראל. בונים <b>פקטות</b> – תוכן, יעד והצפנה – ושולחים אותן 🚀 דרך האינטרנט. היעד ושרת ה‑VPN נבחרים על המפה.</p>
-      <div class="field"><label>מצב</label><div class="seg mode">
-        <button class="chip ${defuse()?'sel':''}" data-mode="defuse">💣 נטרלו ביחד<small>קורא עם ספר חוקים + מבצע · ${MAXMIS} טעויות = 💥</small></button>
-        <button class="chip ${!defuse()?'sel':''}" data-mode="understand">🧠 הבן ותתחרה<small>בלי ספר חוקים · זמן + ${PENALTY} ש׳ לכל טעות</small></button></div></div>
-    </div>
-    <div class="mcol">
-      <div class="field"><label>הגדרות</label><div class="tgl">
+      <div class="field"><label>מה יש בסבב</label><div class="tgl">
         ${tg('twists','🎲','הפתעות מהמציאות','אתר שחוסם VPN, שרת איטי')}
         ${tg('https','🔐','HTTPS','מציאותי: הדף מוצפן גם בלי VPN')}
         ${tg('saw','👀','מי ראה מה','הסבר אחרי כל שליחה')}
@@ -929,37 +960,23 @@ function menu(inGame){
         ${tg('mtu','📏','MTU וחלוקה','פקטות גדולות מחלקים')}
         ${tg('hints','💡','רמזים','לא נכנס לטבלה')}
       </div></div>
-      <div class="field"><label>מהירות Autoplay</label><div class="seg">${ASPD.map(v=>`<button class="chip ${SET.aspd===v?'sel':''}" data-aspd="${v}">${aspdLbl(v)}</button>`).join('')}</div></div>
     </div>
     <div class="mcol">
-      <div class="field"><label>שם השחקן</label><input id="fName" maxlength="16" placeholder="למשל: ברק" value="${playerName.replace(/"/g,'')}"></div>
+      <div class="field"><label>שם השחקן (לטבלת השיאים)</label><input id="fName" maxlength="16" placeholder="למשל: ברק" value="${playerName.replace(/"/g,'')}"></div>
       <div class="field"><label>קוד סבב – אותו קוד ואותן הגדרות = אותו סבב</label>
-        <div class="rowi"><input id="fSeed" inputmode="numeric" maxlength="4" value="${inGame?seed:rnd4()}"><button class="ibtn" id="fRnd">🎲</button></div></div>
-      <div class="btns">
-        <button class="act" id="fGo">▶ ${inGame?'סבב חדש':'התחל'}</button>
-        ${inGame&&!S.done?'<button class="sec" id="fRes">↩ חזור למשחק</button>':''}
-        <div class="bgrid">
-          <button class="sec" id="fHow">📘 איך זה עובד</button>
-          <button class="sec" id="fRules">📖 ספר החוקים</button>
-          <button class="sec" id="fAuto">🤖 Autoplay</button>
-          <button class="sec" id="fLb">🏆 טבלת שיאים</button>
-        </div>
-      </div>
-      <div class="foot"><a href="presentation/" target="_blank">🎞️ מצגת</a> · <a href="animation.html" target="_blank">🎬 אנימציה</a> · <a href="classic/">🎮 המשחק הקודם</a> · <a href="#" id="fSnd">${soundOn?'🔊 צליל':'🔇 מושתק'}</a></div>
-    </div></div>`,'wide');
-  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{SET.mode=b.dataset.mode;saveSet();document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('sel',x===b));});
+        <div class="rowi"><input id="fSeed" inputmode="numeric" maxlength="4" value="${menuSeed}"><button class="ibtn" id="fRnd">🎲</button></div></div>
+      <div class="field"><label>🤖 Autoplay – המשחק משחק לבד</label><div class="seg">${ASPD.map(v=>`<button class="chip ${SET.aspd===v?'sel':''}" data-aspd="${v}">${aspdLbl(v)}</button>`).join('')}</div>
+        <button class="sec" id="fAuto">🤖 הפעל Autoplay</button></div>
+      <div class="foot"><a href="animation.html" target="_blank">🎬 אנימציה</a> · <a href="#" id="fSnd">${soundOn?'🔊 צליל':'🔇 מושתק'}</a></div>
+    </div></div>
+    <div class="btns"><button class="act" id="xS2">✓ שמור וחזור</button></div>`,'wide');
   document.querySelectorAll('[data-aspd]').forEach(b=>b.onclick=()=>{SET.aspd=+b.dataset.aspd;saveSet();document.querySelectorAll('[data-aspd]').forEach(x=>x.classList.toggle('sel',x===b));});
   document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set;SET[k]=!SET[k];saveSet();b.classList.toggle('sel',SET[k]);});
   $('#fRnd').onclick=()=>{$('#fSeed').value=rnd4()};
-  $('#fSnd').onclick=e=>{e.preventDefault();setSound(!soundOn);};
-  $('#fRules').onclick=showRules; $('#fHow').onclick=showConcepts; $('#fLb').onclick=()=>showLb();
-  $('#fAuto').onclick=()=>{ const sd=parseInt($('#fSeed').value,10)||rnd4(); closeOv(); newRound(sd); countdown(autoplay); };
-  if($('#fRes')) $('#fRes').onclick=()=>{ closeOv(); if(!SET.mtu) P.n=1; $('#bRules').classList.toggle('hidden',defuse()); render(); paused=false; };
-  $('#fGo').onclick=()=>{
-    playerName=$('#fName').value.trim()||'שחקן'; try{localStorage.setItem('nd_name',playerName)}catch(e){}
-    const sd=parseInt($('#fSeed').value,10)||rnd4();
-    closeOv(); newRound(sd); countdown();
-  };
+  $('#fSnd').onclick=e=>{e.preventDefault();setSound(!soundOn);$('#fSnd').textContent=soundOn?'🔊 צליל':'🔇 מושתק';};
+  const keep=()=>{ playerName=$('#fName').value.trim(); try{localStorage.setItem('nd_name',playerName)}catch(e){} menuSeed=parseInt($('#fSeed').value,10)||rnd4(); };
+  $('#xS').onclick=$('#xS2').onclick=()=>{ keep(); menu(inGame); };
+  $('#fAuto').onclick=()=>{ keep(); const sd=menuSeed; menuSeed=null; closeOv(); newRound(sd); countdown(autoplay); };
 }
 function countdown(done){
   const cd=$('#cd'); cd.classList.remove('hidden'); let n=3;
@@ -994,7 +1011,7 @@ function boom(){
 }
 function win(){
   const b=RD.best, sc=score();
-  if(!S.auto&&!SET.hints){ const a=loadLb(); lastTsEntry=Date.now(); a.push({name:playerName,time:S.elapsed,mistakes:S.mistakes,score:sc,seed,ts:lastTsEntry,mode:SET.mode}); saveLb(a); }
+  if(!S.auto&&!SET.hints){ const a=loadLb(); lastTsEntry=Date.now(); a.push({name:playerName||'שחקן',time:S.elapsed,mistakes:S.mistakes,score:sc,seed,ts:lastTsEntry,mode:SET.mode}); saveLb(a); }
   const same=loadLb().filter(r=>r.seed===seed).sort((a,b)=>a.score-b.score).slice(0,5);
   const grade=S.mistakes===0?'🏅 בלי אף טעות!':S.mistakes<=2?'👍 כמעט מושלם':'💪 יש מה לשפר';
   overlay(`
