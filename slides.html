@@ -52,6 +52,8 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 .r2{animation:rise .6s ease-out .25s both}
 .r3{animation:rise .6s ease-out .5s both}
 .r4{animation:rise .6s ease-out .75s both}
+@keyframes ipfly{0%{transform:translateX(260px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(-260px);opacity:0}}
+.ipfly{animation:ipfly 4s ease-in-out .8s infinite}
 .fragment{opacity:0}
 .fragment.visible{opacity:1;transition:opacity .4s}
 .stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:56px}
@@ -69,21 +71,32 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 
 <section id="ip" lang="he" dir="rtl" class="alt">
 <p class="eyebrow">1 · IP ופקטות</p>
-<h2>לכל מחשב יש כתובת IP,<br>והמידע נשלח בפקטות</h2>
-<div class="row grow">
-<div class="card r1" style="flex:0 0 520px;justify-content:center;align-items:center;text-align:center">
-<p style="font-size:120px;margin:0;line-height:1">💻</p>
+<h2>לכל מחשב יש כתובת IP,<br>והם מדברים בפקטות</h2>
+<div class="stage">
+<div class="row" style="align-items:center;gap:32px">
+<div class="card r1" style="flex:0 0 380px;align-items:center;text-align:center">
+<p style="font-size:110px;margin:0;line-height:1">💻</p>
 <h3>המחשב שלי</h3>
-<p class="code" style="text-align:center">84.23.110.7</p>
+<p class="code" style="text-align:center;color:#5B9BFF">84.23.110.7</p>
 </div>
-<div class="pkt ip grow r2" style="justify-content:center">
+<div class="grow r2" style="display:flex;flex-direction:column;align-items:center;gap:16px">
+<div class="pkt ip ipfly" style="width:560px">
 <p class="tag">📦 פקטת IP – מעטפה</p>
-<p class="body">מ: <span class="code" style="font-size:32px">84.23.110.7</span></p>
-<p class="body">אל: <span class="code" style="font-size:32px">142.250.4.17</span></p>
-<div class="pkt r3" style="border-color:#7D8BAB;background:#0A0F1A"><p class="body" style="color:#E8EEFC">ובתוך המעטפה – התוכן</p></div>
+<div class="row" style="gap:16px;justify-content:space-between"><p class="body">מ:</p><p class="code" style="font-size:32px">84.23.110.7</p></div>
+<div class="row" style="gap:16px;justify-content:space-between"><p class="body">אל:</p><p class="code" style="font-size:32px">142.250.4.17</p></div>
+<div class="pkt" style="border-color:#7D8BAB;background:#0A0F1A;padding:20px 28px"><p class="body" style="color:#E8EEFC">ובפנים – התוכן</p></div>
+</div>
+<p class="arrow" style="font-size:80px;color:#5B9BFF;line-height:1">←</p>
+</div>
+<div class="card r3" style="flex:0 0 380px;align-items:center;text-align:center">
+<p style="font-size:110px;margin:0;line-height:1">🖥️</p>
+<h3>השרת של google</h3>
+<p class="code" style="text-align:center;color:#5B9BFF">142.250.4.17</p>
 </div>
 </div>
-<aside class="notes">כמו מכתב: על המעטפה כתוב מאיפה ולאן, ובפנים התוכן. כל מה שיוצא מהמחשב לאינטרנט נשלח כך.</aside>
+<p class="note r4">כמו מכתב: על המעטפה כתוב מאיפה ולאן – והתשובה חוזרת עם הכתובות הפוכות</p>
+</div>
+<aside class="notes">שני מחשבים, לכל אחד כתובת. כל מה שנשלח ביניהם נכנס למעטפה – פקטת IP – עם כתובת השולח והיעד. בתשובה ה"מ" וה"אל" מתחלפים.</aside>
 </section>
 
 <section id="http" lang="he" dir="rtl">
@@ -177,12 +190,17 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 <aside class="notes">2,500 חלקי 1,000 זה 2.5 – מעגלים למעלה, ולכן 3 חלקים.</aside>
 </section>
 
-<section id="play" lang="he" dir="rtl" class="accent" style="justify-content:center">
-<p class="eyebrow r1" style="color:#0A0F1A">ועכשיו – תורכם</p>
-<h1 class="r2" style="font-size:120px">מביאים לדני סרט<br>דרך האינטרנט</h1>
-<p class="lead r3" style="color:#14304A;margin-top:40px">בונים פקטות, בוחרים VPN, ולא נותנים להאקר לראות</p>
-<p class="code r4" style="text-align:right;color:#0A0F1A;margin-top:56px;font-size:40px">barakkol33.github.io/vpn</p>
-<aside class="notes">שני מצבים: נטרלו ביחד עם ספר חוקים, או הבינו לבד והתחרו על הזמן.</aside>
+<section id="flow" lang="he" dir="rtl" style="padding:44px 64px;align-items:center">
+<div class="row" style="width:1536px;justify-content:space-between;align-items:baseline;margin-bottom:20px">
+<h2 style="font-size:56px;margin:0">כל הדרך: מ‑Enter ועד הדף</h2>
+<p class="eyebrow" style="margin:0">DNS · HTTP · IP · NAT · VPN</p>
+</div>
+<iframe data-src="animation.html#s=both&amp;ui=0&amp;auto=1&amp;loop=1" title="אנימציה: מה קורה כשלוחצים Enter" style="width:1536px;height:864px;border:3px solid #2A3858;border-radius:24px;background:#0A0F1A"></iframe>
+<div class="row" style="width:1536px;justify-content:space-between;align-items:center;margin-top:20px">
+<p class="body" style="margin:0;color:#E8EEFC">ועכשיו – תורכם: מביאים לדני סרט דרך האינטרנט</p>
+<p class="code" style="margin:0;font-size:34px;color:#2DE2E6">barakkol33.github.io/vpn</p>
+</div>
+<aside class="notes">האנימציה רצה לבד ומתחילה מחדש בסוף. חלק 1 בלי VPN, חלק 2 עם VPN – אותה בקשה, והפעם ספק האינטרנט רואה רק ג׳יבריש.</aside>
 </section>
 
 </div>
@@ -192,6 +210,7 @@ h2{font-size:72px;font-weight:800;line-height:1.12;margin:0 0 56px}
 const S=[...document.querySelectorAll('#deck>section')]; let i=0;
 const fit=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('deck').style.transform=`translate(-50%,-50%) scale(${k})`;};
 function show(n){ i=Math.max(0,Math.min(S.length-1,n)); S.forEach((s,j)=>s.classList.toggle('on',j===i));
+  S.forEach((s,j)=>{ const f=s.querySelector('iframe[data-src]'); if(f){ const want=j===i?f.dataset.src:'about:blank'; if(f.getAttribute('src')!==want) f.setAttribute('src',want); } });
   S[i].querySelectorAll('.fragment').forEach(f=>f.classList.remove('visible'));
   document.getElementById('num').textContent=`${i+1} / ${S.length}`; history.replaceState(null,'','#'+(i+1)); }
 function next(){ const f=S[i].querySelector('.fragment:not(.visible)'); if(f) f.classList.add('visible'); else show(i+1); }

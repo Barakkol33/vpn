@@ -271,6 +271,7 @@ async function run(){
     if(STEPMODE) await waitNext(); else await wait(900);
   }
   if(SCEN!=='plain'){ const e=$('#end'); e.classList.remove('hidden'); await anim(e,[{opacity:0},{opacity:1}],{duration:800}); }
+  if(Q.get('loop')==='1'){ await wait(5000); location.reload(); }
 }
 let nextRes=null;
 function waitNext(){ $('#next').style.opacity=1; return new Promise(r=>nextRes=()=>{ $('#next').style.opacity=0; nextRes=null; r(); }); }
@@ -295,6 +296,7 @@ addEventListener('keydown',e=>{
 });
 $('#tsub').textContent=SCEN==='plain'?'מהדפדפן עד האתר – ובחזרה':SCEN==='vpn'?'אותה בקשה – דרך VPN':'מהדפדפן עד האתר – ואז אותו דבר עם VPN';
 addEventListener('resize',fit); fit(); drawNet(); ui();
+if(Q.get('auto')==='1') (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(start,700));
 </script>
 </body>
 </html>

@@ -35,7 +35,7 @@ code{font-family:var(--mono);direction:ltr;unicode-bidi:embed}
 <script src="rules.js"></script>
 <script>
 const q=new URLSearchParams(location.search);
-const opts=q.has('mtu')?{mtu:q.get('mtu')==='1',twists:q.get('tw')==='1',https:q.get('https')==='1'}:null;
+const opts=q.has('mtu')?{mtu:q.get('mtu')==='1',twists:q.get('tw')==='1',https:q.get('https')==='1',nat:q.get('nat')!=='0'}:null;
 renderRules(document.getElementById('rules'),opts);
 </script>
 </body>
